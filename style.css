@@ -138,3 +138,20 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--brand);margin:8p
 .swrefresh{background:transparent;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:.82rem}
 .swrefresh:active{transform:scale(.97)}
 code.swver{font-size:.78rem;background:var(--bg);padding:2px 6px;border-radius:6px;direction:ltr}
+
+/* shops accordion */
+.shop-acc{display:flex;flex-direction:column;gap:8px;margin:6px 0 16px}
+.shop-acc .acc{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
+.shop-acc .acc-h{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;padding:11px 12px;text-align:start;cursor:pointer}
+.shop-acc .acc-h .e{font-size:1.5rem;line-height:1}
+.shop-acc .acc-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.shop-acc .acc-t .l{font-weight:800;font-size:1rem}
+.shop-acc .acc-t .n{color:var(--muted);font-size:.8rem}
+.shop-acc .chev{margin-inline-start:auto;width:.55rem;height:.55rem;border-inline-end:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s;flex-shrink:0}
+[dir="rtl"] .shop-acc .chev{transform:rotate(225deg)}
+.shop-acc .acc-h.open{background:var(--chip)}
+.shop-acc .acc-h.open .chev{transform:rotate(225deg);border-color:var(--brand)}
+[dir="rtl"] .shop-acc .acc-h.open .chev{transform:rotate(45deg)}
+.shop-acc .acc{scroll-margin-top:10px}
+.shop-acc .acc-body{padding:0 10px 10px;border-top:1px solid var(--line)}
+.shop-acc .acc-body .card{margin:10px 0 0}

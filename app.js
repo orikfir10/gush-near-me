@@ -11,7 +11,7 @@ he:{title:'הכל בגוש',subtitle:'אוכל, בגדים וחנויות בגו
  tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
  locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
  welcomeH:'איפה אתם עכשיו? 👋',welcomeP:'נראה לכם מה הכי קרוב – אוכל, בגדים וחנויות בכל הגוש.',useGeo:'📍 השתמש במיקום שלי',orPick:'או בחרו יישוב:',
- cats:'מה מחפשים?',shopCats:'מה בחנויות?',allShops:'כל החנויות',all:'הכל',recFor:t=>`${t} קרוב אליך`,recWhy:'נבחר לפי: מרחק, דירוג גוגל ומספר ביקורות, ומה פתוח עכשיו',recWhyNoLoc:'נבחר לפי דירוג ומספר ביקורות (בחרו מיקום כדי לראות מה קרוב)',
+ cats:'מה מחפשים?',shopCats:'מה בחנויות?',foodCats:'מה באוכל?',allShops:'כל החנויות',all:'הכל',recFor:t=>`${t} קרוב אליך`,recWhy:'נבחר לפי: מרחק, דירוג גוגל ומספר ביקורות, ומה פתוח עכשיו',recWhyNoLoc:'נבחר לפי דירוג ומספר ביקורות (בחרו מיקום כדי לראות מה קרוב)',
  grp:{food:'אוכל',clothes:'בגדים ואופנה',shops:'חנויות'},places:n=>`${n} מקומות`,
  results:n=>`נמצאו ${n} מקומות`,sortedFrom:s=>` · ממוין לפי מרחק מ${s}`,
  openNow:'פתוח עכשיו',delivery:'🛵 יש משלוחים',deliv:'🛵 משלוחים',delivHow:'משלוחים',delivUnk:'משלוחים: לא ידוע',kosher:'עם כשרות',r4:'⭐ 4+',sortD:'הכי קרוב',sortR:'הכי מדורג',anyPrice:'💰 כל מחיר',onlyPriced:'רק עם מחירים',
@@ -34,7 +34,7 @@ en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
  locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
  welcomeH:'Where are you now? 👋',welcomeP:'We\'ll show what\'s closest – food, clothes and shops across the Gush.',useGeo:'📍 Use my location',orPick:'or pick a town:',
- cats:'What are you looking for?',shopCats:'Browse shops',allShops:'All shops',all:'All',recFor:t=>`${t} near you`,recWhy:'Picked by distance, Google rating & review count, and what\'s open now',recWhyNoLoc:'Picked by rating & review count (choose a location to see what\'s near)',
+ cats:'What are you looking for?',shopCats:'Browse shops',foodCats:'Browse food',allShops:'All shops',all:'All',recFor:t=>`${t} near you`,recWhy:'Picked by distance, Google rating & review count, and what\'s open now',recWhyNoLoc:'Picked by rating & review count (choose a location to see what\'s near)',
  grp:{food:'Food',clothes:'Clothes & fashion',shops:'Shops'},places:n=>`${n} places`,
  results:n=>`${n} places found`,sortedFrom:s=>` · sorted by distance from ${s}`,
  openNow:'Open now',delivery:'🛵 Delivery',deliv:'🛵 Delivery',delivHow:'Delivery',delivUnk:'Delivery: unknown',kosher:'Kosher cert.',r4:'⭐ 4+',sortD:'Closest',sortR:'Top rated',anyPrice:'💰 Any price',onlyPriced:'With prices only',
@@ -259,14 +259,46 @@ function filtersBar(food){return `<div class="filters">
  ${food?`<button class="chip ${st.kosher?'on':'ghost'}" data-f="kosher" type="button">${t('kosher')}</button>
  <select id="fprice"><option value="">${t('anyPrice')}</option>${['0-30','30-50','50-70','70-100','100-999'].map(r=>`<option value="${r}" ${st.price===r?'selected':''}>${r==='100-999'?'100+':r} ₪</option>`).join('')}</select>`:''}
  <select id="fsort"><option value="dist" ${st.sort==='dist'?'selected':''}>↕ ${t('sortD')}</option><option value="rating" ${st.sort==='rating'?'selected':''}>↕ ${t('sortR')}</option></select></div>`}
+function foodAccItems(){
+  const extra=[
+    {id:'openNow',e:'🟢',he:'פתוח עכשיו',en:'Open now',f:p=>p.section==='food'&&openState(p)===true},
+    {id:'hasDeliv',e:'🛵',he:'יש משלוחים',en:'Delivery',f:p=>p.section==='food'&&p.delivery&&p.delivery.status==='yes'}
+  ];
+  const order=['dairy','meat','pizza','openNow','hasDeliv','shawarma','burger','cafe','bakery','sweets','sushi','rest'];
+  const by={};
+  for(const x of TILES.filter(x=>x.g==='food')) by[x.id]=x;
+  for(const x of extra) by[x.id]=x;
+  return order.map(id=>by[id]).filter(x=>{if(!x)return false;x.n=P.filter(x.f).length;return x.n>0});
+}
+function revealAcc(id){
+  const el=document.getElementById('acc-'+id);if(!el)return;
+  const top=el.getBoundingClientRect().top+window.scrollY-8;
+  window.scrollTo({top:Math.max(0,top),behavior:'auto'});
+}
+function sectionAccordion(o,items,titleKey){
+  let h=`<h2 class="sec">${t(titleKey)}</h2><div class="shop-acc" id="shopAcc">`;
+  for(const x of items){
+    const open=st.tile===x.id;
+    let body='';
+    if(open){
+      let L=P.filter(x.f).map(p=>({p,d:dist(p,o),open:openState(p)}));
+      L.sort((a,b)=>o?(a.d-b.d):(radj(b.p)-radj(a.p)));
+      body=`<div class="acc-body">${L.length?L.map(z=>card(z)).join(''):`<div class="empty">${t('empty')}</div>`}</div>`;
+    }
+    h+=`<div class="acc" id="acc-${x.id}"><button type="button" class="acc-h${open?' open':''}" data-acc="${x.id}" aria-expanded="${open?'true':'false'}"><span class="e">${x.e}</span><span class="acc-t"><span class="l">${esc(TL(x))}</span><span class="n">${t('places')(x.n)}</span></span><span class="chev" aria-hidden="true"></span></button>${body}</div>`;
+  }
+  h+=`</div><footer>${installLinkHtml()}${versionBarHtml()}</footer>`;
+  return h}
+function shopsAccordion(o){return sectionAccordion(o,TILES.filter(x=>x.g==='shops'&&x.n),'shopCats')}
+function foodAccordion(o){return sectionAccordion(o,foodAccItems(),'foodCats')}
 function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes=[];let tileIds=[];
  if(pr){tileIds=pr.tiles}else if(st.tile){tileIds=[st.tile]}
  const sec=st.view==='home'||st.view==='search'?null:st.view;
  // sub-tiles chips for tabs
+ if(!pr&&sec==='shops')return shopsAccordion(o);
+ if(!pr&&sec==='food')return foodAccordion(o);
  if(!pr&&sec){const ts=TILES.filter(x=>x.g===sec&&x.n);
-  if(sec==='shops'){const nAll=P.filter(p=>p.section==='shops').length;
-   h+=`<h2 class="sec">${t('shopCats')}</h2><div class="tiles shop-tiles"><button class="tile shops ${!st.tile?'on':''}" data-tile="" type="button"><span class="e">🛍️</span><div class="l">${t('all')}</div><div class="n">${t('places')(nAll)}</div></button>${ts.map(x=>`<button class="tile shops ${st.tile===x.id?'on':''}" data-tile="${x.id}" type="button"><span class="e">${x.e}</span><div class="l">${esc(TL(x))}</div><div class="n">${t('places')(x.n)}</div></button>`).join('')}</div><h2 class="sec">${st.tile?esc(TL(tileById(st.tile))):t('allShops')}</h2>`}
-  else h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${t('all')}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
+  h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${t('all')}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
  L=P.slice();
  if(pr&&pr.names.length&&!tileIds.length){L=pr.names.slice()}
  else{
@@ -421,15 +453,16 @@ function render(){document.documentElement.lang=lang;document.documentElement.di
  v.innerHTML=(st.view==='home'&&!st.tile)?homeView():listView();
  syncInstallUI();fillSwVersion();
 }
-function go(view,tile){st.view=view;st.tile=tile||null;st.parsed=null;st.q='';$('q').value='';st.price='';render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(view,tile){st.view=view;st.tile=tile||null;st.parsed=null;st.q='';$('q').value='';st.price='';render();if((view==='shops'||view==='food')&&st.tile)revealAcc(st.tile);else window.scrollTo({top:0,behavior:'smooth'})}
 function doSearch(){st.q=$('q').value;if(!st.q.trim()){go('home');return}st.parsed=parse(st.q);st.tile=null;st.price='';
  if(st.parsed.from&&!st.me){st.sett=st.parsed.from;localStorage.setItem('gushSett',st.sett)}
  st.view='search';render();window.scrollTo({top:0,behavior:'smooth'});
  const pr=st.parsed;if(pr.rec&&pr.names.length===1&&!pr.tiles.length)openSheet(recHtml(pr.names[0]))}
 function setSett(s){st.sett=s;st.me=null;localStorage.setItem('gushSett',s);localStorage.removeItem('gushMe');closeSheet();render()}
 function geo(){if(!navigator.geolocation)return alert(t('geoFail'));navigator.geolocation.getCurrentPosition(pos=>{st.me={lat:pos.coords.latitude,lng:pos.coords.longitude};localStorage.setItem('gushMe',JSON.stringify(st.me));closeSheet();render()},()=>alert(t('geoFail')),{timeout:10000})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-tile],[data-sett],[data-geo],[data-menu],[data-rec],[data-goto],[data-f]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-tile],[data-acc],[data-shopacc],[data-sett],[data-geo],[data-menu],[data-rec],[data-goto],[data-f]');if(!b)return;
  if(b.dataset.tab){go(b.dataset.tab);return}
+ if(b.dataset.acc!==undefined||b.dataset.shopacc!==undefined){const id=b.dataset.acc||b.dataset.shopacc;st.tile=st.tile===id?null:id;render();if(st.tile)revealAcc(st.tile);return}
  if(b.dataset.tile!==undefined){const x=tileById(b.dataset.tile);go(x?x.g:st.view,b.dataset.tile||null);return}
  if(b.dataset.sett){setSett(b.dataset.sett);return}
  if(b.dataset.geo){geo();return}
