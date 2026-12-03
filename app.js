@@ -405,7 +405,7 @@ function menuHtml(p){const m=p.menu;let h=`<h3>${t('menuTitle')} · ${esc(pname(
  const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;if(m.stale)h+=`<div class="note">⚠️ ${esc(staleTxt(p))}</div>`;
  const by={};for(const i of m.items){(by[i.cat||'']=by[i.cat||'']||[]).push(i)}
  for(const[c,its]of Object.entries(by)){if(c)h+=`<div class="mcat">${esc(c)}</div>`;
-  h+=its.map(i=>{const hit=hi&&i.price>=lo&&i.price<=hi;return `<div class="mi"><div>${esc(i.name)}${i.desc?`<div class="d">${esc(i.desc)}</div>`:''}</div><b class="${hit?'hit':''}">${i.price!=null?i.price+' ₪':(he()?'מחיר לא פורסם':'price n/a')}</b></div>`}).join('')}
+  h+=its.map(i=>{const hit=hi&&i.price>=lo&&i.price<=hi;const pr=i.price_alt!=null?i.price+' / '+i.price_alt+' ₪':(i.price!=null?i.price+' ₪':(he()?'מחיר לא פורסם':'price n/a'));const so=i.sold_out?(he()?' <span class="sm warn">(אזל מהמלאי)</span>':' <span class="sm warn">(sold out)</span>'):'';return `<div class="mi"><div>${esc(i.name)}${so}${i.desc?`<div class="d">${esc(i.desc)}</div>`:''}</div><b class="${hit?'hit':''}">${pr}</b></div>`}).join('')}
  if(m.dish_list&&m.dish_list.length)h+=`<div class="mcat">${esc(t('dishListNote')(m.dish_list_source))}</div><div class="sm">${m.dish_list.map(i=>esc(i.name.split(':')[0])).join(' · ')}</div>`;
  h+=`<div class="src">${esc(t('menuSrc')(m.source,m.date,m.via))}${m.url?` <a href="${esc(m.url)}" target="_blank" rel="noopener">↗</a>`:''}</div>`;
  return h}
