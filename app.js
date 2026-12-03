@@ -27,7 +27,7 @@ he:{title:'הכל בגוש',subtitle:'אוכל, בגדים וחנויות בגו
  menuTitle:'תפריט',menuSrc:(s,d,v)=>`מקור: ${s}${v?` (${v})`:''} · נבדק ${d}. מחירים יכולים להשתנות – כדאי לוודא מול המקום.`,menuNone:'אין לנו עדיין תפריט עם מחירים למקום הזה. אם אתם יודעים מחירים – אפשר להוסיף אותם לקובץ המחירים.',
  dishListNote:s=>`רשימת מנות (בלי מחירים) מ-${s}:`,
  recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
- geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 התקינו את האתר כאפליקציה במסך הבית',install:'התקנה',
+ geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 רוצים את הכל בגוש במסך הבית?',installP:'אפשר להתקין את האתר כאפליקציה, בלי חנות אפליקציות.',install:'התקנה',installApp:'התקנת האפליקציה',installLater:'לא עכשיו',installGuideTitle:'התקנת האפליקציה',installGuideLead:'אפשר להוסיף את «הכל בגוש» למסך הבית ולפתוח אותו כמו אפליקציה, בלי לעבור דרך החנות.',installAndroid:'באנדרואיד (Chrome)',installAndroid1:'לחצו על תפריט ⋮ בפינה של הדפדפן',installAndroid2:'בחרו «הוספה למסך הבית» או «Install app» / «התקנת האפליקציה»',installAndroid3:'אשרו, ואז פתחו את הסמל ממסך הבית',installIphone:'באייפון (Safari)',installIphoneNote:'צריך לפתוח את האתר ב־Safari. אם הגעתם מוואטסאפ או מ־Chrome, העתיקו את הכתובת ופתחו אותה ב־Safari.',installIphone1:'לחצו על כפתור השיתוף (ריבוע עם חץ למעלה)',installIphone2:'גללו ובחרו «הוסף למסך הבית» / Add to Home Screen',installIphone3:'לחצו «הוסף», ואז פתחו את הסמל ממסך הבית',installOther:'במחשב או בדפדפן אחר',installOtherP:'ב־Chrome אפשר לפעמים ללחוץ על סמל ההתקנה בשורת הכתובת. אם אין אפשרות כזו, עקבו אחרי ההוראות של אנדרואיד או אייפון.',
  footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
 en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
  ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
@@ -50,9 +50,48 @@ en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'
  menuTitle:'Menu',menuSrc:(s,d,v)=>`Source: ${s}${v?` (${v})`:''} · checked ${d}. Prices may change – confirm with the place.`,menuNone:'We don\'t have a priced menu for this place yet. If you know prices, add them to the prices file.',
  dishListNote:s=>`Dish list (no prices) from ${s}:`,
  recTitle:'💬 Data-based opinion',disc:'This is an automatic opinion computed from real data (Google rating, review count, menu prices, distance). It is not personal taste and adds nothing beyond the sources.',
- geoFail:'Could not get your location. Please pick a town.',installT:'📲 Install this site as an app on your home screen',install:'Install',
+ geoFail:'Could not get your location. Please pick a town.',installT:'📲 Want All in Gush on your home screen?',installP:'You can install the site as an app, with no app store.',install:'Install',installApp:'Install the app',installLater:'Not now',installGuideTitle:'Install the app',installGuideLead:'Add “All in Gush” to your home screen and open it like an app, with no app store.',installAndroid:'On Android (Chrome)',installAndroid1:'Tap the ⋮ menu in the corner of the browser',installAndroid2:'Choose “Add to Home screen” or “Install app”',installAndroid3:'Confirm, then open the icon from your home screen',installIphone:'On iPhone (Safari)',installIphoneNote:'The site must be opened in Safari. If you arrived from WhatsApp or Chrome, copy the address and open it in Safari.',installIphone1:'Tap the Share button (a square with an arrow pointing up)',installIphone2:'Scroll and choose “Add to Home Screen” / «הוסף למסך הבית»',installIphone3:'Tap Add, then open the icon from your home screen',installOther:'On a computer or another browser',installOtherP:'In Chrome you can sometimes click the install icon in the address bar. If it is not there, follow the Android or iPhone steps.',
  footer:'Version 2 (beta). Data from public sources: Israel.com, the places\' own ordering/menu sites, Google ratings (via Exa Places), TiyulMap, Dapei Zahav and kashrut listings. Price, rating and hours appear only when found in a source – missing = "unknown". Distances are straight-line.',updated:'Updated'}};
 const t=k=>T[lang][k];
+
+let deferredPrompt=null;
+const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: fullscreen)').matches||!!navigator.standalone;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isAndroid=()=>/Android/i.test(navigator.userAgent);
+function syncInstallUI(){
+  document.documentElement.classList.toggle('standalone',isStandalone());
+  const b=$('installPerm');if(b)b.hidden=isStandalone();
+}
+function installBannerHtml(){
+  if(isStandalone()||localStorage.getItem('gushInstallHide')==='1')return '';
+  return `<div class="install show" id="install" role="region" aria-label="${esc(t('installApp'))}"><div class="install-body"><b>${t('installT')}</b><span>${t('installP')}</span></div><button type="button" class="install-go" id="installBtn" data-install="1">${t('install')}</button><button type="button" class="install-x" id="installDismiss" aria-label="${esc(t('installLater'))}">✕</button></div>`;
+}
+function installLinkHtml(){
+  if(isStandalone())return '';
+  return `<button type="button" class="ilink" data-install="1">📲 ${t('installApp')}</button>`;
+}
+function guideHtml(){
+  const ios=isIOS();
+  const andBlock=`<div class="istep${ios?'':' first'}"><h4>🤖 ${t('installAndroid')}</h4><ol><li>${t('installAndroid1')}</li><li>${t('installAndroid2')}</li><li>${t('installAndroid3')}</li></ol></div>`;
+  const iosBlock=`<div class="istep${ios?' first':''}"><h4>🍎 ${t('installIphone')}</h4><p class="note">${t('installIphoneNote')}</p><ol><li>${t('installIphone1')}</li><li>${t('installIphone2')}</li><li>${t('installIphone3')}</li></ol></div>`;
+  const extra=(!ios&&!isAndroid())?`<div class="istep"><h4>${t('installOther')}</h4><p class="sm">${t('installOtherP')}</p></div>`:'';
+  return `<div class="iguide" id="installGuide"><h3>📲 ${t('installGuideTitle')}</h3><p>${t('installGuideLead')}</p>${ios?iosBlock+andBlock:andBlock+iosBlock}${extra}</div>`;
+}
+async function tryInstall(){
+  if(isStandalone())return;
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    try{await deferredPrompt.userChoice}catch(err){}
+    deferredPrompt=null;
+    const i=$('install');if(i)i.remove();
+    return;
+  }
+  openSheet(guideHtml());
+}
+function dismissInstall(){
+  localStorage.setItem('gushInstallHide','1');
+  const i=$('install');if(i)i.remove();
+}
 const SETT_EN={'נווה דניאל':'Neve Daniel','אפרת':'Efrat','אלעזר':'Elazar','אלון שבות':'Alon Shvut','כפר עציון':'Kfar Etzion','מגדל עוז':'Migdal Oz','בת עין':'Bat Ayin','הר גילה':'Har Gilo','תקוע':'Tekoa','ביתר עילית':'Beitar Illit','ראש צורים':'Rosh Tzurim','נוקדים':'Nokdim','כרמי צור':'Karmei Tzur','צומת הגוש':'Gush Etzion Junction'};
 const CAT_EN={'שווארמה':'Shawarma','פלאפל':'Falafel','פיצה':'Pizza','המבורגר':'Burgers','סושי ואסייתי':'Sushi & Asian','חומוס':'Hummus','בשרים וגריל':'Meat & grill','מאפייה':'Bakery','בית קפה':'Café','קינוחים וגלידה':'Desserts & ice cream','מקסיקני':'Mexican','מרקים':'Soups','מזון מהיר':'Fast food','מעדנייה/דלי':'Deli','מסעדת יקב':'Winery restaurant','דגים':'Fish','מסעדה':'Restaurant',
  'בגדים':'Clothes','אופנה':'Fashion','בגדי נשים':'Women\'s wear','בגדי גברים':'Men\'s wear','בגדי ילדים':'Kids\' wear','תינוקות וילדים':'Baby & kids','נעליים':'Shoes','חליפות':'Suits','שמלות כלה':'Bridal','שמלות לאירועים':'Event dresses','אירועים':'Events','אקססוריז':'Accessories','ציוד שטח':'Outdoor gear','יד שנייה':'Second-hand','גרביונים':'Tights',
@@ -190,9 +229,9 @@ function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div 
  <div class="row">${p.rating?`<span class="tag"><span class="stars">★</span> ${p.rating.toFixed(1)} (${p.rating_count})</span>`:`<span class="tag unk">${t('noRating')}</span>`}${x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:''}${p.delivery&&p.delivery.status==='yes'?`<span class="tag deliv">${t('deliv')}</span>`:''}</div>
  ${hoursBrief(p)?`<div class="why">${esc(hoursBrief(p))}</div>`:''}${priceBrief(p)?`<div class="why">${esc(priceBrief(p))}</div>`:''}</div>`}
 function locChip(){const l=originLabel();$('locChip').innerHTML=l?`${t('locIs')} <b>${esc(l)}</b><span class="chg">${t('change')}</span>`:`${t('locNone')}<span class="chg">${t('change')}</span>`}
-function homeView(){const o=origin();let h='';
+function homeView(){const o=origin();let h=installBannerHtml();
  if(!o){h+=`<div class="welcome"><div style="font-size:2.4rem">🗺️</div><h3>${t('welcomeH')}</h3><p>${t('welcomeP')}</p><button class="bigbtn" data-geo="1" type="button">${t('useGeo')}</button><div class="sub" style="margin-top:12px">${t('orPick')}</div><div class="setts">${SORDER.map(s=>`<button class="chip" data-sett="${s}" type="button">${esc(sName(s))}</button>`).join('')}</div></div>`}
- h+=`<div class="install" id="install"><span>${t('installT')}</span><button type="button" id="installBtn">${t('install')}</button></div>`;
+ h+=installBannerHtml();
  h+=`<h2 class="sec">${t('cats')}</h2>`;
  for(const g of ['food','clothes','shops']){const ts=TILES.filter(x=>x.g===g&&x.n);if(!ts.length)continue;
   h+=`<div class="grpTitle">${t('grp')[g]}</div><div class="tiles">${ts.map(x=>`<button class="tile ${g}" data-tile="${x.id}" type="button"><span class="e">${x.e}</span><div class="l">${esc(TL(x))}</div><div class="n">${t('places')(x.n)}</div></button>`).join('')}</div>`}
@@ -200,7 +239,7 @@ function homeView(){const o=origin();let h='';
   let L=P.filter(x.f).map(p=>({p,d:dist(p,o),open:openState(p)})).filter(z=>z.d==null||z.d<20);
   L.sort((a,b)=>recScore(b.p,o)-recScore(a.p,o));L=L.slice(0,6);if(!L.length)continue;
   h+=`<h2 class="sec">${x.e} ${esc(t('recFor')(TL(x)))}</h2><div class="sub">${o?t('recWhy'):t('recWhyNoLoc')}</div><div class="hscroll">${L.map(mini).join('')}</div>`}
- h+=`<footer>${t('footer')} ${t('updated')}: ${DATA.generated} · ${P.length}</footer>`;
+ h+=`<footer>${installLinkHtml()}<div>${t('footer')} ${t('updated')}: ${DATA.generated} · ${P.length}</div></footer>`;
  return h}
 function filtersBar(food){return `<div class="filters">
  <button class="chip ${st.open?'on':'ghost'}" data-f="open" type="button">${t('openNow')}</button>
@@ -259,6 +298,7 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  if(X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
  h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
  h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
+ h+=`<footer>${installLinkHtml()}</footer>`;
  return h}
 // ---------- automatic scoring (all places, no manual config) ----------
 const _pi={};
@@ -364,7 +404,7 @@ function render(){document.documentElement.lang=lang;document.documentElement.di
  $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
  const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';
  v.innerHTML=(st.view==='home'&&!st.tile)?homeView():listView();
- if(deferredPrompt&&$('install'))$('install').classList.add('show');
+ syncInstallUI();
 }
 function go(view,tile){st.view=view;st.tile=tile||null;st.parsed=null;st.q='';$('q').value='';st.price='';render();window.scrollTo({top:0,behavior:'smooth'})}
 function doSearch(){st.q=$('q').value;if(!st.q.trim()){go('home');return}st.parsed=parse(st.q);st.tile=null;st.price='';
@@ -389,16 +429,30 @@ $('locChip').onclick=()=>openSheet(`<h3>${t('welcomeH')}</h3><p class="sm">${t('
 $('sheetBg').onclick=closeSheet;$('sheetX').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 // PWA
-let deferredPrompt=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const i=$('install');if(i)i.classList.add('show')});
-document.addEventListener('click',e=>{if(e.target.id==='installBtn'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;$('install').classList.remove('show')}});
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
+window.addEventListener('appinstalled',()=>{deferredPrompt=null;localStorage.setItem('gushInstallHide','1');const i=$('install');if(i)i.remove();syncInstallUI()});
+document.addEventListener('click',e=>{
+  if(e.target.closest('#installDismiss')){dismissInstall();return}
+  if(e.target.closest('[data-install],#installBtn,#installPerm')){tryInstall();return}
+});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    reg.update();
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()});
+  }).catch(()=>{});
+  if(navigator.serviceWorker.controller){
+    let refreshing=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});
+  }
+}
+syncInstallUI();
 // URL params: ?q= ?lang= ?sett= ?view= ?menu= ?rec=
 const sp=new URLSearchParams(location.search);
 if(sp.get('lang')){lang=sp.get('lang')==='en'?'en':'he';localStorage.setItem('gushLang',lang)}
 if(sp.has('sett')){const s=sp.get('sett');if(s){st.sett=s;st.me=null}else{st.sett='';st.me=null}}
 if(sp.get('view'))st.view=sp.get('view');if(sp.get('tile'))st.tile=sp.get('tile');
 if(sp.get('q')){$('q').value=sp.get('q');doSearch()}else render();
+if(sp.get('install'))openSheet(guideHtml());
 if(sp.get('menu'))openSheet(menuHtml(P.find(p=>p.id==sp.get('menu'))));
 if(sp.get('rec'))openSheet(`<div class="rec">${recHtml(P.find(p=>p.id==sp.get('rec')))}</div>`);
 window.__gush={parse,recHtml,origin,comparables,pscore,priceIdx,altFor,hav,P};

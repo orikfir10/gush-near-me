@@ -90,8 +90,27 @@ h2.sec{font-size:1.08rem;margin:20px 4px 4px;font-weight:800;display:flex;align-
 .rec p{margin:8px 0;font-size:.95rem}.verdict{font-weight:800;font-size:1.02rem;border-radius:14px;padding:10px 12px;background:var(--chip);color:var(--chipInk);margin:10px 0}
 .disc{font-size:.78rem;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
 footer{max-width:820px;margin:16px auto 20px;padding:0 16px;color:var(--muted);font-size:.76rem;line-height:1.6}
-.install{display:none;margin:12px 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:.86rem;align-items:center;gap:10px;box-shadow:var(--shadow)}
-.install.show{display:flex}.install button{margin-inline-start:auto;background:var(--brand);color:#fff;border:0;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}
+/* install banner, header button, guide */
+.bar-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.ibtn{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:7px 10px;font-weight:700;cursor:pointer;font-size:.78rem;backdrop-filter:blur(6px);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+.ibtn:hover{background:rgba(255,255,255,.3)}
+.install{display:none;position:relative;margin:4px 0 14px;background:linear-gradient(135deg,#ecfdf5,var(--card));border:1px solid #99f6e4;border-radius:16px;padding:12px 12px 12px 14px;align-items:center;gap:10px;box-shadow:var(--shadow)}
+.install.show{display:flex}
+.install-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.install-body b{font-size:.95rem;font-weight:800}
+.install-body span{font-size:.8rem;color:var(--muted)}
+.install-go{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:9px 14px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.install-x{background:transparent;border:0;color:var(--muted);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;flex-shrink:0}
+.install-x:hover{background:var(--bg)}
+@media (prefers-color-scheme:dark){.install{background:linear-gradient(135deg,#0f2a2a,var(--card));border-color:#134e4a}}
+@media (max-width:420px){.install{flex-wrap:wrap;padding-inline-end:36px}.install-go{width:100%}.install-x{position:absolute;top:6px;inset-inline-end:6px}}
+.ilink{display:block;width:100%;background:transparent;border:1px dashed var(--brand2);color:var(--brand);border-radius:14px;padding:10px 12px;font-weight:800;cursor:pointer;margin:8px 0 12px;font-size:.95rem}
+.iguide ol{margin:6px 0 0;padding-inline-start:1.3em}.iguide li{margin:6px 0;line-height:1.45}.iguide>p{margin:6px 0 10px}
+.istep{background:var(--bg);border-radius:14px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}
+.istep.first{border-color:var(--brand2);box-shadow:0 0 0 2px rgba(20,184,166,.25)}
+.istep h4{margin:0 0 6px;font-size:1rem}
+html.standalone .install,html.standalone .ibtn,html.standalone .ilink{display:none!important}
+
 
 .intro{max-width:820px;margin:8px auto 0;padding:0 18px;color:var(--muted);font-size:.88rem;line-height:1.7}.intro h1{font-size:1.05rem;color:var(--ink);margin:10px 0 4px}.seo-list{max-width:820px;margin:6px auto 20px;padding:0 18px;font-size:.8rem;color:var(--muted)}.seo-list h2{font-size:.9rem;color:var(--ink);margin:12px 0 2px}.seo-list p{margin:2px 0;line-height:1.6}
 .tag.deliv{background:#fef3c7;color:#92400e;font-weight:700}@media (prefers-color-scheme:dark){.tag.deliv{background:#3b2a05;color:#fcd34d}}
