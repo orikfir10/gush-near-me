@@ -144,7 +144,14 @@ const TILES=[
  {id:'other',g:'shops',e:'📦',he:'שונות',en:'Other shops',f:p=>p.section==='shops'&&!has(p,'מוצרי חשמל','סלולר','תיקון מחשבים','תיקונים','סופרמרקט','כלי בית','מתנות','בית וגן','כללי','ריהוט','פרחים','יודאיקה','צעצועים','משקפיים','ספרים וכלי כתיבה','יצירה ותחביבים','פארם וטיפוח','מוצרי טבע ובריאות','מספרה','מרכז קניות')}];
 TILES.forEach(x=>x.n=P.filter(x.f).length);
 const TL=x=>he()?x.he:x.en;
-const tileById=id=>TILES.find(x=>x.id===id);
+const HIDDEN_TILES=[
+ {id:'craft',g:'shops',e:'🎨',he:'יצירה ותחביבים',en:'Crafts & hobbies',n:0,f:p=>has(p,'יצירה ותחביבים')},
+ {id:'toys',g:'shops',e:'🧸',he:'צעצועים',en:'Toys',n:0,f:p=>has(p,'צעצועים')},
+ {id:'judaica',g:'shops',e:'📿',he:'יודאיקה',en:'Judaica',n:0,f:p=>has(p,'יודאיקה')},
+ {id:'build',g:'shops',e:'🔨',he:'חומרי בניין',en:'Building supplies',n:0,f:p=>has(p,'חומרי בניין')},
+ {id:'drinks',g:'shops',e:'🍷',he:'משקאות',en:'Drinks',n:0,f:p=>has(p,'משקאות ואלכוהול')},
+ {id:'pets',g:'shops',e:'🐾',he:'חיות מחמד',en:'Pets',n:0,f:p=>has(p,'חיות מחמד')}];
+const tileById=id=>TILES.find(x=>x.id===id)||HIDDEN_TILES.find(x=>x.id===id);
 // ---------- state ----------
 const st={view:'home',tile:null,q:'',parsed:null,deliv:false,open:false,kosher:false,minr:0,sort:'dist',price:'',me:null,sett:localStorage.getItem('gushSett')||''};
 try{const m=JSON.parse(localStorage.getItem('gushMe')||'null');if(m)st.me=m}catch(e){}
@@ -182,9 +189,196 @@ const PLACE_RX=[[/נו?וה ?דניאל|neve ?dani?y?el/i,'נווה דניאל']
 const norm=s=>s.toLowerCase().replace(/[׳'"`’\-–|()]/g,' ').replace(/\s+/g,' ').trim();
 function nameMatch(q){const nq=' '+norm(q)+' ';const out=[];
  for(const p of P){for(const n of [p.name,p.name_en].filter(Boolean)){const parts=norm(n).split(' – ')[0];const core=norm(n.split(/[–(|-]/)[0]);
-  if(core.length>=3&&nq.includes(' '+core+' ')&&!PLACE_RX.some(([rx])=>rx.test(core)&&core.split(' ').length<=2)){out.push(p);break}}}
+  if(core.length>=3&&(nq.includes(' '+core+' ')||new RegExp(' [בלמהו]'+core.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ').test(nq))&&!PLACE_RX.some(([rx])=>rx.test(core)&&core.split(' ').length<=2)){p._mc=core;out.push(p);break}}}
  return out}
-function parse(q){const o={deliv:false,tiles:[],from:null,target:null,min:null,max:null,open:false,occ:false,rec:false,names:[],women:false,men:false};if(!q.trim())return o;
+// ---------- smart search v2: phrase / product / audience (search1) ----------
+const S2={he:{
+ prod:'מוצר',aud:'קהל',fixed:'תיקנתי',
+ found:'המוצר שנמצא',more:'גרסאות נוספות בחנות',noPrice:'מחיר לא ידוע',
+ none:(q)=>`לא מצאנו את המוצר "${q}" במחירונים שלנו.`,
+ noneNoCand:'נסו שם אחר, או חפשו לפי קטגוריה (למשל "בגדי ילדים" או "אקססוריז").',
+ cand:'חנויות שעשויות למכור (לא אומת שיש להן – כדאי להתקשר ולשאול):',
+ near:(q)=>`לא נמצא בדיוק "${q}" — הכי קרוב מבין המחירונים שלנו (מתאים רק לחלק מהמילים):`,
+ storeNoItem:(s,q)=>`ב"${s}" לא מצאנו את "${q}" במחירון שלנו.`,
+ missing:(s)=>`"${s}" לא נמצאה ברשימת החנויות שלנו בגוש עציון (לא מצאנו סניף).`,
+ audNoExplicit:(a)=>`אף חנות לא מציינת במפורש ${a} – מוצגות חנויות בגדי ילדים (בנים ובנות) וחנויות למשפחה כולה.`,
+ audHidden:(n)=>`${n} חנויות בגדים נוספות לא מוצגות כי אין לנו מידע על קהל היעד שלהן.`,
+ audWho:{boys:'בגדי בנים',girls:'בגדי בנות',women:'בגדי נשים',men:'בגדי גברים',babies:'בגדי תינוקות'},
+ audUnk:'קהל לא ידוע',
+ srcL:'מקור',stale:'⚠️ ישן'},
+en:{
+ prod:'Product',aud:'For',fixed:'Corrected',
+ found:'Matching item',more:'More versions in this store',noPrice:'price unknown',
+ none:(q)=>`We couldn't find "${q}" in any price list we have.`,
+ noneNoCand:'Try another name, or browse by category (e.g. "kids\' wear" or "accessories").',
+ cand:'Stores that might sell it (not verified — call and ask):',
+ near:(q)=>`No exact match for "${q}" — closest in our price lists (matches only some of the words):`,
+ storeNoItem:(s,q)=>`We didn't find "${q}" in the price list of "${s}".`,
+ missing:(s)=>`"${s}" is not in our Gush Etzion store list (no branch found).`,
+ audNoExplicit:(a)=>`No store explicitly says it sells ${a}; showing kids' wear (boys & girls) and whole-family stores.`,
+ audHidden:(n)=>`${n} more clothing stores are hidden because we have no info on who they're for.`,
+ audWho:{boys:"boys' wear",girls:"girls' wear",women:"women's wear",men:"men's wear",babies:"baby wear"},
+ audUnk:'Audience unknown',
+ srcL:'Source',stale:'⚠️ old'}};
+const s2=k=>S2[he()?'he':'en'][k];
+const AUDI={boys:{he:'בנים',en:'Boys',e:'👦'},girls:{he:'בנות',en:'Girls',e:'👧'},women:{he:'נשים',en:'Women',e:'👩'},men:{he:'גברים',en:'Men',e:'👨'},babies:{he:'תינוקות',en:'Babies',e:'👶'},kids:{he:'ילדים (בנים ובנות)',en:'Kids (boys & girls)',e:'🧒'},family:{he:'כל המשפחה',en:'Whole family',e:'👪'}};
+// --- text helpers (final letters folded, quotes dropped so ג'ינס = גינס) ---
+const FIN={'ך':'כ','ם':'מ','ן':'נ','ף':'פ','ץ':'צ'};
+const nz=s=>(s||'').toLowerCase().replace(/[\u0591-\u05C7]/g,'').replace(/['׳’`"״“”]/g,'').replace(/[()\[\],.:;!?|–—\-_\/*+&%₪]/g,' ').replace(/[ךםןףץ]/g,c=>FIN[c]).replace(/\s+/g,' ').trim();
+const HEBRX=/[\u0590-\u05FF]/;
+const PREF=/^[והבלמשכ]/;
+const SUF=['ימ','ות','ית','ה','ת','י'];
+function stems(w){const out=new Set([w]);const base=[w];let c=w;for(let i=0;i<2;i++){if(PREF.test(c)&&c.length>=4&&(i===0||w[0]==='ו')){c=c.slice(1);base.push(c);out.add(c)}}
+ for(const b of base){let cur=b;for(let k=0;k<2;k++){let hit=false;for(const s of SUF){if(cur.endsWith(s)&&cur.length-s.length>=3){cur=cur.slice(0,-s.length);out.add(cur);hit=true;break}}if(!hit)break}}
+ return out}
+function ed1(a,b){if(a===b)return true;const la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;let i=0;while(i<la&&i<lb&&a[i]===b[i])i++;
+ if(la===lb)return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+ return la>lb?a.slice(i+1)===b.slice(i):b.slice(i+1)===a.slice(i)}
+const STOPW=new Set(nz('אני רוצה רוצים רוצ צריך צריכה צריכים מחפש מחפשת מחפשים לקנות קנות לאכול לשתות לראות למצוא לקבל אפשר כדאי ממליץ איפה איזו איזה אתה את אתם שלי שלך לי לנו מה מי איך למה מתי כמה אם גם רק עוד כל או עם בלי על אל אצל מן זה זאת אלה יש אין היה הוא היא הם אנחנו בבקשה תודה שלום היי שוב מאוד ממש קצת הרבה טוב טובה טובים הכי קרוב קרובה הקרוב הקרובה עולה עולות עלות מחיר מחירים שקל שקלים בגוש גוש עציון אזור ליד סביב מקום מקומות חנות חנויות אחד אחת פה שם היום עכשיו מחר הערב בבוקר בין עד מתחת לפחות בערך משהו דברים דבר סוג לשבת לחג ללכת לבוא אקנה אוכל מוכר מוכרים נמצא נמצאת יכול יכולה תן תני תביא תראה הראה לך לו לה שיש שאני').split(' '));
+const ENSTOP=new Set('i need a an the for in at near me to of and or with where what is are want buy looking find best good cheap price cost how much nis shop store place around close closest nearest any some recommend can you my we do does it this that on from by'.split(' '));
+const CLOTHRX=/בגד|שמל|חולצ|חליפ|מכנס|חצאי|ג'?ינס|מעיל|סוודר|סריג|נעל|גרב|כובע|פיג|טייץ|עניב|חגור|תחתונ|גופי|כיסוי ראש|shirt|dress|suit|jeans|coat|shoe|skirt|pants|trousers|sweater|hat|socks/i;
+const CLOTHVOC=['חולצה','חולצות','שמלה','שמלות','חצאית','חצאיות','מכנסיים','מכנסים','חליפה','חליפות','נעליים','גרביים','מעיל','מעילים','סוודר','סריג','כובע','פיג׳מה','טייצים','עניבה','חגורה','בגדים','גופיה'].map(nz);
+const AUDW={boys:/^(בנימ|נערימ|boys?|boy's)$/,girls:/^(בנות|ילדות|נערות|girls?|girl's)$/,women:/^(נשימ|אישה|אשה|אשתי|נשי|נשית|women|woman|ladies|womens?)$/,men:/^(גברימ|גבר|גברי|גברים|men|man|mens?)$/,babies:/^(תינוק|תינוקות|תינוקת|פעוט|פעוטות|babies|baby|infant|infants|toddlers?)$/,kids:/^(ילדימ|ילד|ילדי|נוער|kids?|children|child)$/};
+const AUDP=/^[הלבו]/;
+function audOfText(s){const a=new Set();const n=' '+nz(s)+' ';
+ if(/ (ל?נשימ|לאישה|ל?נשית) /.test(n))a.add('women');if(/ (ל?גברימ|ל?גבר|ל?גברי) /.test(n))a.add('men');
+ if(/ (ל?בנימ|ל?נערימ) /.test(n))a.add('boys');if(/ (ל?בנות|ל?ילדות|ל?נערות) /.test(n))a.add('girls');
+ if(/ (ל?תינוקות|ל?תינוק|ל?פעוטות) /.test(n))a.add('babies');if(/ (ל?ילדימ|נוער) /.test(n))a.add('kids');return a}
+const WOMENCATS=['בגדי נשים','שמלות כלה','שמלות לאירועים'],MENCATS=['בגדי גברים','חליפות'];
+function itemAud(it){const a=audOfText(it);return a}
+// audience of a clothing store: only real info = categories, note, name, website, price-example item names
+function audOf(p){if(p._aud)return p._aud;const A=new Set();
+ if(p.section!=='clothes'){p._aud={tags:A,src:''};return p._aud}
+ const c=p.categories;let src=[];
+ if(c.some(x=>WOMENCATS.includes(x))){A.add('women');src.push('cat')}
+ if(c.some(x=>MENCATS.includes(x))){A.add('men');src.push('cat')}
+ if(c.includes('בגדי ילדים')||c.includes('תינוקות וילדים')){A.add('kids');src.push('cat')}
+ if(c.includes('תינוקות וילדים'))A.add('babies');
+ const fromCat=A.size>0;
+ const nt=audOfText(p.note_he||'');nt.forEach(x=>{A.add(x);src.push('note')});
+ if(/כל המשפחה/.test(p.note_he||''))A.add('family');
+ const nm=audOfText(p.name);nm.forEach(x=>{if(fromCat&&(x==='boys'||x==='girls'))return;A.add(x);src.push('name')});
+ if(/kids/i.test(p.website||''))A.add('kids');
+ for(const e of p.price_examples||[])audOfText(e.item_he).forEach(x=>{A.add(x);src.push('item')});
+ return p._aud={tags:A,src:src.join(',')}}
+function audBadge(p){if(p.section!=='clothes')return '';const A=audOf(p).tags;
+ if(!A.size)return `<span class="tag aud unk">❔ ${s2('audUnk')}</span>`;
+ return ['boys','girls','women','men','babies','kids','family'].filter(k=>A.has(k)).map(k=>`<span class="tag aud">${AUDI[k].e} ${AUDI[k][he()?'he':'en']}</span>`).join('')}
+// --- item index (menu items + price examples) ---
+let _idx=null,_vocab=null;
+function buildIdx(){if(_idx)return _idx;_idx=[];_vocab=new Set();
+ for(const p of P){const seen=new Set();
+  const add=(name,price,kind,e)=>{if(!name)return;const raw=nz(name);const key=raw+'|'+price;if(!raw||seen.has(key))return;seen.add(key);
+   const words=raw.split(' ').filter(w=>w.length>=2);const st=new Set();words.forEach(w=>stems(w).forEach(s=>{st.add(s);if(s.length>=4)_vocab.add(s)}));
+   _idx.push({p,name,price,kind,e,raw,words,st})};
+  if(p.menu&&p.menu.items)for(const i of p.menu.items)add(i.name,i.price,'menu',i);
+  for(const e of p.price_examples||[]){add(e.item_he,e.price,'ex',e);if(e.item_en&&e.item_en!==e.item_he&&HEBRX.test(e.item_en)===false)add(e.item_en,e.price,'ex',e)}
+  nz(p.name+' '+p.categories.join(' ')).split(' ').forEach(w=>stems(w).forEach(s=>{if(s.length>=4)_vocab.add(s)}))}
+ return _idx}
+// match one query token against an item: 1 exact stem, .6 typo (edit distance 1), 0 none
+function tokMatch(qt,it){const qs=stems(qt);for(const s of qs)if(it.st.has(s))return 1;
+ if(qt.length>=5)for(const w of it.words){if(w.length>=5&&(ed1(qt,w)))return .6;const b=w.replace(PREF,'');if(b.length>=5&&ed1(qt.replace(PREF,''),b))return .6}
+ return 0}
+function matchItem(it,toks,phrase){let m=0,full=true;for(const t of toks){const v=tokMatch(t,it);if(!v)full=false;m+=v}
+ let sc=m;if(full&&phrase&&it.raw.includes(phrase))sc+=.5;return{m,full,sc}}
+// --- typo fix for clothing words / item words ("חוצות" -> "חולצות") ---
+function autocorrect(q){const fixed=[];buildIdx();
+ const out=q.split(/(\s+)/).map(tok=>{const w=nz(tok);if(!w||!HEBRX.test(w)||w.length<4)return tok;
+  if(STOPW.has(w)||audOfWord(w,true)||FOODSHOP_TEST(w))return tok;
+  const ss=stems(w);for(const s of ss)if(_vocab.has(s)||STOPW.has(s))return tok;
+  const m=w.match(/^[והבלמשכ]*/)[0];const core=w.slice(m.length);
+  for(const v of CLOTHVOC){if(ed1(core,v)||ed1(w,v)){const r=ed1(w,v)?v:m+v;fixed.push([w,r]);return tok.replace(/[\u0590-\u05FF'׳"]+/,r)}}
+  return tok}).join('');return{q:out,fixed}}
+const FOODSHOP_TEST=w=>[...FOOD,...SHOP].some(([rx])=>rx.test(w))||OCC.test(w)||REC.test(w)||CLOTHRX.test(w);
+// --- split a query into: structure (place/price), category words, audience words, store names, product words ---
+const CHAINS_MISSING=[{rx:/ענק ?ה?יצירה/,he:'ענק היצירה',en:'Anak HaYetzira'},{rx:/סטימצקי|steimatzky/i,he:'סטימצקי',en:'Steimatzky'}];
+function analyze(q,o){let s=' '+q+' ';const cat=[];
+ s=s.replace(/בית ?קפה|בתי ?קפה|בית ?מרקחת|מרכז ?מסחרי|בית ?חולים/g,' ');
+ for(const[rx]of PLACE_RX)s=s.replace(new RegExp(rx.source,'gi'),' ');
+ s=s.replace(/\d+(?:[.,]\d+)?/g,' ').replace(/ש"ח|ש״ח|שח|₪|שקל(?:ים)?|\bnis\b|\bils\b/gi,' ');
+ let missing=null;for(const c of CHAINS_MISSING){const m=s.match(new RegExp('(?:^|\\s)[בלמ]?'+c.rx.source,c.rx.flags));if(m){missing=c;s=s.replace(m[0],' ')}}
+ s=' '+norm(s)+' ';
+ for(const p of o.names){const core=p._mc;if(core&&core.length>=3)s=s.replace(new RegExp(' [בלמהו]?'+core.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+' ','g'),' ')}
+ // category spans (whole tokens)
+ const spanRx=[...FOOD.map(x=>x[0]),...SHOP.map(x=>x[0]),OCC,REC,/פתוח|open now|\bopen\b/i,/משלוח|שליח|delivery|deliver|takeaway/i];
+ for(const rx0 of spanRx){const rx=new RegExp(rx0.source,'gi');let m;const L=[];while((m=rx.exec(s))){if(!m[0])break;let a=m.index,b=m.index+m[0].length;while(a>0&&s[a-1]!==' ')a--;while(b<s.length&&s[b]!==' ')b++;L.push([a,b])}
+  for(const[a,b]of L.reverse()){cat.push(s.slice(a,b).trim());s=s.slice(0,a)+' '.repeat(b-a)+s.slice(b)}}
+ const toks=nz(s).split(' ').filter(w=>w.length>=2);
+ const ctx=o.tiles.some(t=>['clothes','kids','shoes'].includes(t))||cat.some(c=>CLOTHRX.test(c));
+ const aud=[],cw=[],cwd=[];const qtoks=q.split(/\s+/);
+ for(const w of toks){const a=audOfWord(w,ctx);if(a){if(!aud.includes(a))aud.push(a);continue}
+  const st=stems(w);if([...st].some(x=>STOPW.has(x)))continue;if(ENSTOP.has(w))continue;cw.push(w);cwd.push(qtoks.map(t=>t.replace(/[,.!?"]/g,'')).find(t=>nz(t)===w)||qtoks.map(t=>t.replace(/^[והבלמשכ]/,'')).find(t=>nz(t)===w)||w)}
+ // also audience words that sit inside category spans (e.g. "ילדים" is also a kids category word)
+ for(const c of cat){const a=audOfWord(nz(c),ctx);if(a&&!aud.includes(a))aud.push(a)}
+ const cn=cat.map(nz).filter(c=>c&&!audOfWord(c,ctx));
+ const cset=new Set(cw),cnset=new Set(cn.join(' ').split(' ').filter(Boolean));
+ const disp=qtoks.map(t=>t.replace(/[,.!?"]/g,'')).filter(t=>{const n=nz(t);return n&&(cset.has(n)||cnset.has(n)||cnset.has(n.replace(/^[והבלמשכ]/,''))||cset.has(n.replace(/^[והבלמשכ]/,'')))});
+ return{cw,cwd,cn,aud,missing,disp}}
+// level fix for the generic-kids audience and the "לבנים/לבנות" ambiguity
+function audOfWord(w,ctx){if(w==='לבנימ')return ctx?'boys':null;if(w==='לבנות')return ctx?'girls':null;
+ const cands=[w];if(AUDP.test(w)&&w.length>=4)cands.push(w.slice(1));
+ for(const c of cands)for(const k in AUDW)if(AUDW[k].test(c))return k;return null}
+// audience of a clothing store: only real info = categories, note, name, website, price-example item names
+function audLevel(p,want){const A=audOf(p).tags;if(!A.size)return 0;let best=-1;
+ for(const w of want){if(A.has(w))best=Math.max(best,3);else if((w==='boys'||w==='girls')&&A.has('kids'))best=Math.max(best,2);else if(w==='kids'&&(A.has('boys')||A.has('girls')))best=Math.max(best,2);else if(A.has('family'))best=Math.max(best,1)}
+ return best}
+// items whose own name states a different audience are dropped when the query names an audience
+function placeItemAud(p){if(p._ia)return p._ia;const A=new Set();for(const e of p.price_examples||[])audOfText(e.item_he).forEach(x=>A.add(x));return p._ia=A}
+function itemAudOk(it,want){const a=audOfText(it.name);
+ if(!a.size){const pa=placeItemAud(it.p);return !(pa.size&&!want.some(w=>pa.has(w)||((w==='boys'||w==='girls')&&pa.has('kids'))))}
+ return want.some(w=>a.has(w)||((w==='boys'||w==='girls')&&a.has('kids'))||(w==='kids'&&(a.has('boys')||a.has('girls'))))}
+const HAIRX=/טיק ?טק|tic ?tac|tick ?tack|קליפס|גומיות? לשיער|סיכות? לשיער|סרט לשיער|קשת לשיער|גומי לשיער|hair ?clip|scrunch/i;
+const HAIR_CATS=['אקססוריז','יצירה ותחביבים','צעצועים','בגדי ילדים','תינוקות וילדים'];
+function itemPriceTxt(it){if(it.kind==='menu')return it.price!=null&&it.price!==''?`${it.price} ₪`:s2('noPrice');return it.price?String(it.price):s2('noPrice')}
+function itemSrcTxt(it){const p=it.p;if(it.kind==='menu'){const m=p.menu||{};return `${s2('srcL')}: ${m.via||m.source||''}${m.date?', '+m.date:''}`+(m.stale?' · '+s2('stale'):'')}
+ return `${s2('srcL')}: ${(it.e&&it.e.source)||''}`}
+// main product search. returns null when the query has no product words (then the category flow handles it)
+function prodSearch(pr){const cw=pr.cw||[];if(!cw.length)return null;
+ const idx=buildIdx();const phrase=cw.join(' ');
+ const heb=cw.some(w=>HEBRX.test(w));
+ if(!heb&&pr.cn&&pr.cn.length)return null;
+ const scope=pr.names.length?new Set(pr.names.map(p=>p.id)):null;
+ const tileFs=pr.tiles.map(tileById).filter(Boolean);
+ const inTile=p=>!tileFs.length||tileFs.some(x=>x.f(p));
+ const cnt=(pr.cn||[]).join(' ').split(' ').filter(w=>w.length>=2&&!/^(בגד|בגדי|בגדימ|חנות|חנויות|אופנה)$/.test(w));
+ const want=pr.aud||[];
+ const byP=new Map();let anyPart=new Map();
+ for(const it of idx){if(scope&&!scope.has(it.p.id))continue;
+  if(want.length&&!itemAudOk(it,want))continue;
+  if(want.length&&it.p.section==='clothes'&&audLevel(it.p,want)<1&&!audOfText(it.name).size)continue;
+  const r=matchItem(it,cw,phrase);if(r.m<=0)continue;
+  const insc=inTile(it.p)||(cnt.length&&cnt.every(w=>tokMatch(w,it)>=1));
+  const rec={it,sc:r.sc+(r.full?10:0)+(insc?1:0),full:r.full,m:r.m,insc};
+  const slot=byP.get(it.p.id)||{p:it.p,items:[]};slot.items.push(rec);byP.set(it.p.id,slot)}
+ let places=[...byP.values()];
+ if(tileFs.length&&places.some(s=>s.items.some(r=>r.full&&r.insc))){places.forEach(s=>{s.items=s.items.filter(r=>r.insc||!r.full)});places=places.filter(s=>s.items.length)}
+ const fullPlaces=places.filter(s=>s.items.some(r=>r.full));
+ // place-name matches (all words in the name) rank below product matches
+ const nameHits=scope?[]:P.filter(p=>{const words=nz(p.name+' '+(p.name_en||'')).split(' ').filter(w=>w.length>=2);const st=new Set();words.forEach(w=>stems(w).forEach(x=>st.add(x)));
+  return cw.every(t=>tokMatch(t,{st,words})>0)});
+ const res={phrase:(pr.disp&&pr.disp.length?pr.disp.join(' '):(pr.cwd&&pr.cwd.join(' ')))||phrase,cw,mode:'none',list:[],names:pr.names,missing:pr.missing,heb};
+ const shape=slot=>{slot.items.sort((a,b)=>b.sc-a.sc||(a.it.price||0)-(b.it.price||0));return slot};
+ if(fullPlaces.length){res.mode='found';
+  res.list=fullPlaces.map(shape).map(s=>{const fulls=s.items.filter(r=>r.full);const shown=fulls.slice(0,3);
+   const rest=s.items.filter(r=>!shown.includes(r)).slice(0,6);return{p:s.p,items:shown.map(r=>r.it),more:rest.map(r=>r.it),score:shown[0].sc}});
+  nameHits.forEach(p=>{if(!res.list.some(z=>z.p.id===p.id))res.list.push({p,items:[],more:[],score:0.5})});
+  res.list.sort((a,b)=>b.score-a.score);return res}
+ if(nameHits.length){res.mode='found';res.list=nameHits.map(p=>({p,items:[],more:[],score:0.5}));return res}
+ if(places.length&&cw.length>1&&heb){res.mode='near';
+  const best=Math.max(...places.map(s=>Math.max(...s.items.map(r=>r.m))));
+  res.list=places.map(shape).map(s=>{const top=s.items.filter(r=>r.m>=best-0.01).slice(0,3);return{p:s.p,items:top.map(r=>r.it),more:[],score:top[0].m}}).filter(x=>x.items.length).sort((a,b)=>b.score-a.score).slice(0,12);
+  if(res.list.length)return res}
+ if(!heb)return null;
+ res.mode='none';
+ if(scope){res.store=pr.names[0];res.list=pr.names.map(p=>({p,items:[],more:[]}));return res}
+ if(HAIRX.test(pr.qc||phrase)){const c=P.filter(p=>p.categories.some(x=>HAIR_CATS.includes(x)));res.cand=c;res.list=c.map(p=>({p,items:[],more:[],score:p.categories.some(x=>x==='אקססוריז'||x==='יצירה ותחביבים')?2:1}))}
+ return res}
+function pitemsHtml(x){const L=x.pitems||[];if(!L.length)return '';const M=x.pmore||[];
+ return `<div class="pitems"><div class="pt">🔎 ${s2('found')}</div>${L.map(it=>`<div class="pitem"><span class="pn">${esc(it.name)}</span><b class="pp">${esc(itemPriceTxt(it))}</b><div class="sm">${esc(itemSrcTxt(it))}${it.e&&it.e.url?` · <a href="${esc(it.e.url)}" target="_blank" rel="noopener">${he()?'קישור':'link'}</a>`:''}</div></div>`).join('')}
+ ${M.length?`<div class="pt pm">${s2('more')}</div><div class="pmore">${M.map(it=>`<span class="pchip">${esc(it.name)} <b>${esc(itemPriceTxt(it))}</b></span>`).join('')}</div>`:''}</div>`}
+
+function parseCore(q,noFix){const o={deliv:false,tiles:[],from:null,target:null,min:null,max:null,open:false,occ:false,rec:false,names:[],women:false,men:false,aud:[],cw:[],cwd:[],cn:[],missing:null,fixed:[],qc:q};if(!q.trim())return o;
+ if(!noFix){const ac=autocorrect(q);q=ac.q;o.qc=q;o.fixed=ac.fixed}
  for(const[rx,id]of FOOD)if(rx.test(q)&&!o.tiles.includes(id))o.tiles.push(id);
  for(const[rx,id]of SHOP)if(rx.test(q)&&!o.tiles.includes(id))o.tiles.push(id);
  if(o.tiles.includes('meat')&&o.tiles.some(x=>['shawarma','burger'].includes(x)))o.tiles=o.tiles.filter(x=>x!=='meat');
@@ -203,6 +397,13 @@ function parse(q){const o={deliv:false,tiles:[],from:null,target:null,min:null,m
  if(REC.test(q))o.rec=true;
  if(/משלוח|שליח|delivery|deliver|takeaway/i.test(q))o.deliv=true;
  o.names=nameMatch(q);
+ const an=analyze(q,o);o.cw=an.cw;o.cwd=an.cwd;o.disp=an.disp;o.cn=an.cn;o.aud=an.aud;o.missing=an.missing;
+ if(o.aud.length&&!o.tiles.length&&!o.names.length&&!o.cw.length)o.tiles=['clothes'];
+ return o}
+function parse(q){let o=parseCore(q);
+ // product words in the query: a typo-fixed word is just noise there, never a category
+ if(o.fixed.length&&o.cw.some(w=>HEBRX.test(w))){const bad=new Set(o.fixed.map(f=>f[0]));
+  const q2=q.split(/(\s+)/).filter(t=>!bad.has(nz(t))&&!bad.has(nz(t).replace(/^[והבלמשכ]/,''))).join('');o=parseCore(q2,true);o.dropped=[...bad]}
  return o}
 // ---------- ranking ----------
 function recScore(p,o){const d=dist(p,o),op=openState(p);let s=radj(p)*1.0;if(d!=null)s-=Math.min(d,25)*0.18;if(op===true)s+=.35;if(op===false)s-=.8;return s}
@@ -249,7 +450,7 @@ function card(x,opts={}){const p=x.p;
  const tel=p.phone?`<a class="a-call" href="tel:${esc(p.phone.replace(/[^\d+*]/g,''))}">${t('call')}</a>`:`<a class="a-dis">${t('noPhone')}</a>`;
  const menuBtn=p.section==='food'?`<button class="a-menu" data-menu="${p.id}" type="button">${t('menu')}</button>`:'';
  return `<article class="card" id="c${p.id}"><div class="r1"><div><h3 class="name">${esc(pname(p))}${alt?` <span class="tr">· ${esc(alt)}</span>`:''}</h3><div class="loc">${esc(sName(p.settlement))}${p.address&&!/°|^[A-Z0-9]{4}\+[A-Z0-9]{2,3}/.test(p.address)?' · '+esc(p.address):''}</div></div>${x.d!=null?`<div class="dist">${fmtKm(x.d)}</div>`:''}</div>
- <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${recoBlock(p)}${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
+ <div class="tags">${tagsFor(p,x)}${audBadge(p)}</div>${x.pitems&&x.pitems.length?pitemsHtml(x):''}${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${recoBlock(p)}${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
  <div class="acts">${tel}<a class="a-waze" target="_blank" rel="noopener" href="${esc(p.waze_url)}">${t('waze')}</a><a class="a-maps" target="_blank" rel="noopener" href="${esc(p.maps_url)}">${t('maps')}</a>${menuBtn}<button class="a-rec" data-rec="${p.id}" type="button">${t('rec')}</button></div></article>`}
 function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div class="nm">${esc(pname(p))}</div><div class="sm">${esc(sName(p.settlement))}${x.d!=null?' · '+fmtKm(x.d):''}</div>
  <div class="row">${p.rating?`<span class="tag"><span class="stars">★</span> ${p.rating.toFixed(1)} (${p.rating_count})</span>`:`<span class="tag unk">${t('noRating')}</span>`}${x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:''}${p.delivery&&p.delivery.status==='yes'?`<span class="tag deliv">${t('deliv')}</span>`:''}</div>
@@ -314,7 +515,9 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  if(!pr&&sec){const ts=TILES.filter(x=>x.g===sec&&x.n);
   h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${t('all')}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
  L=P.slice();
- if(pr&&pr.names.length&&!tileIds.length){L=pr.names.slice()}
+ const PS=pr?prodSearch(pr):null;let audHidden=0;
+ if(PS){L=PS.list.map(z=>z.p)}
+ else if(pr&&pr.names.length&&!tileIds.length){L=pr.names.slice()}
  else{
   if(sec&&!pr)L=L.filter(p=>p.section===sec);
   if(tileIds.length){const fs=tileIds.map(tileById).filter(Boolean);
@@ -322,7 +525,13 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
    const foodT=fs.filter(x=>x.g==='food'),shopT=fs.filter(x=>x.g!=='food');
    L=L.filter(p=>(foodT.length&&foodT.every(x=>x.f(p)))||(shopT.length&&shopT.some(x=>x.f(p))));
    if(!L.length&&foodT.length>1)L=P.filter(p=>foodT.some(x=>x.f(p)))}
-  else if(pr&&st.q.trim()){const w=norm(st.q).split(' ').filter(s=>s.length>2&&!/משלוח|delivery|^ב?גוש$|עציון|^gush$|etzion/.test(s));if(w.length)L=L.filter(p=>w.some(x=>norm(p.name+' '+(p.name_en||'')+' '+p.categories.join(' ')+' '+(p.note_he||'')+' '+(p.note_en||'')).includes(x)))}
+  else if(pr&&st.q.trim()){const toks=(pr.cw&&pr.cw.length?pr.cw:[]);
+   if(toks.length){const T=P.map(p=>({p,w:nz(p.name+' '+(p.name_en||'')+' '+p.categories.join(' ')+' '+(p.note_he||'')+' '+(p.note_en||'')).split(' ')}));
+    L=T.filter(z=>toks.every(w=>{const qs=stems(w);return z.w.some(x=>{for(const s of stems(x))if(qs.has(s))return true;return false})})).map(z=>z.p)}}
+  if(pr&&pr.aud.length&&L.some(p=>p.section==='clothes')){const lv=new Map(L.map(p=>[p.id,p.section==='clothes'?audLevel(p,pr.aud):3]));
+   audHidden=L.filter(p=>lv.get(p.id)===0).length;L=L.filter(p=>lv.get(p.id)>=1);L.forEach(p=>{p._lv=lv.get(p.id)});
+   if(!L.some(p=>p._lv===3))notes.push(s2('audNoExplicit')(s2('audWho')[pr.aud[0]]||AUDI[pr.aud[0]][he()?'he':'en']));
+   if(audHidden)notes.push(s2('audHidden')(audHidden))}
  }
  if(pr&&pr.target){const inT=L.filter(p=>p.settlement===pr.target);if(inT.length)L=inT;else notes.push(t('targetNone')(sName(pr.target)))}
  let X=L.map(p=>({p,d:dist(p,o),open:openState(p)}));
@@ -331,14 +540,23 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  if(st.minr)X=X.filter(x=>x.p.rating>=4);
  if(st.kosher)X=X.filter(x=>x.p.kashrut&&x.p.kashrut.length);
  let mn=pr&&pr.min,mx=pr&&pr.max;if(st.price){const[a,b]=st.price.split('-');mn=+a;mx=+b}
- if(mn!=null||mx!=null){const lo=mn||0,hi=mx||1e9;const before=X.filter(x=>x.p.section==='food');
+ if(!PS&&(mn!=null||mx!=null)){const lo=mn||0,hi=mx||1e9;const before=X.filter(x=>x.p.section==='food');
   X=X.map(x=>({...x,hits:menuPrices(x.p).filter(i=>i.price>=lo&&i.price<=hi)})).filter(x=>x.p.section!=='food'||x.hits.length);
   const priced=X.filter(x=>x.p.section==='food').length;notes.push(t('priceNote')(priced,before.filter(x=>!menuPrices(x.p).length).length))}
+ if(PS){const m=new Map(PS.list.map(z=>[z.p.id,z]));X.forEach(x=>{const z=m.get(x.p.id);if(z){x.pitems=z.items;x.pmore=z.more;x.ps=z.score||0}})}
+ else if(pr&&pr.cn&&pr.cn.length){const GEN=/^(בגד|בגדי|בגדימ|חנות|חנויות|אופנה)$/;const nt=pr.cn.join(' ').split(' ').filter(w=>w.length>=2&&!GEN.test(w)&&!FOOD.some(([rx])=>rx.test(w)));
+  if(nt.length){buildIdx();const byp={};_idx.forEach(it=>{(byp[it.p.id]=byp[it.p.id]||[]).push(it)});
+   X.forEach(x=>{const its=(byp[x.p.id]||[]).filter(it=>nt.every(w=>tokMatch(w,it)>=1)&&(!pr.aud.length||itemAudOk(it,pr.aud)));
+    const txt=nz(x.p.name+' '+x.p.categories.join(' ')+' '+(x.p.note_he||'')).split(' ');
+    x.ev=its.length?2:nt.every(w=>{const qs=stems(w);return txt.some(t=>{for(const s of stems(t))if(qs.has(s))return true;return false})})?1:0;
+    if(its.length){x.pitems=its.slice(0,3);x.pmore=[]}})}}
  const occ=pr&&pr.occ;
  const fs=x=>x.p.festive===true?0:x.p.festive===false?2:1;
  const gscore=x=>pr&&(pr.women&&has(x.p,'בגדי נשים','שמלות לאירועים','שמלות כלה')||pr.men&&has(x.p,'בגדי גברים','חליפות'))?0:1;
- const qw=pr&&st.q?norm(st.q).split(' ').filter(w=>w.length>=3):[];X.forEach(x=>{x.pm=(x.p.price_examples||[]).some(e=>qw.some(w=>norm(e.item_he+' '+e.item_en).includes(w)))?0:1});
- X.sort((a,b)=>(a.pm-b.pm)||(occ?fs(a)-fs(b)||gscore(a)-gscore(b):0)||(st.sort==='rating'?radj(b.p)-radj(a.p):(o?a.d-b.d:radj(b.p)-radj(a.p))));
+ const qw=pr&&st.q?norm(pr.qc||st.q).split(' ').filter(w=>w.length>=3):[];X.forEach(x=>{x.pm=(x.p.price_examples||[]).some(e=>qw.some(w=>norm(e.item_he+' '+e.item_en).includes(w)))?0:1});
+ X.forEach(x=>{x.lv=x.p._lv||0});
+ if(PS)X.sort((a,b)=>(b.ps-a.ps)||(o?a.d-b.d:radj(b.p)-radj(a.p)));
+ else X.sort((a,b)=>(pr&&pr.aud.length?b.lv-a.lv:0)||((b.ev||0)-(a.ev||0))||(a.pm-b.pm)||(occ?fs(a)-fs(b)||gscore(a)-gscore(b):0)||(st.sort==='rating'?radj(b.p)-radj(a.p):(o?a.d-b.d:radj(b.p)-radj(a.p))));
  // understood
  if(pr){const k=[];const kw=t('kw');
   if(pr.names.length&&!tileIds.length)k.push(`${kw.name}: <span class="k">${pr.names.slice(0,2).map(p=>esc(pname(p))).join(', ')}</span>`);
@@ -347,18 +565,26 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
   if(pr.from)k.push(`${pr.fromExplicit?kw.from:kw.place}: <span class="k">${esc(sName(pr.from))}</span>`);
   if(pr.target)k.push(`${kw.place}: <span class="k">${esc(sName(pr.target))}</span>`);
   if(pr.min||pr.max)k.push(`${kw.price}: <span class="k"><bdi dir="ltr">${pr.min?pr.min+'–':''}${pr.max||''} ₪</bdi></span>`);
+  if(pr.fixed&&pr.fixed.length)k.push(`${s2('fixed')}: ${pr.fixed.map(f=>`<span class="k">"${esc(f[0])}" → "${esc(f[1])}"</span>`).join(' ')}`);
+  if(pr.cw&&pr.cw.length&&(PS||pr.cw.some(w=>HEBRX.test(w))))k.push(`${s2('prod')}: <span class="k">"${esc((pr.disp&&pr.disp.length?pr.disp:(pr.cwd||pr.cw)).join(' '))}"</span>`);
+  if(pr.aud&&pr.aud.length)k.push(`${s2('aud')}: ${pr.aud.map(a=>`<span class="k">${AUDI[a].e} ${esc(AUDI[a][he()?'he':'en'])}</span>`).join('')}`);
   if(pr.open)k.push(`<span class="k">${kw.open}</span>`);if(pr.deliv)k.push(`<span class="k">🛵 ${kw.deliv}</span>`);
   if(pr.rec)k.push(`<span class="k">💬 ${kw.rec}</span>`);
   if(k.length)h+=`<div class="understood">${t('understood')} ${k.join(' · ')}</div>`}
  h+=filtersBar(sec?sec==='food':(!tileIds.length||tileIds.some(id=>tileById(id).g==='food')));
- if(pr&&/סטימצקי|steimatzky/i.test(st.q))notes.push(he()?'סטימצקי: אין סניף בגוש עציון לפי מפת הסניפים של הרשת (הקרוב: שער בנימין). מוצגות חנויות ספרים וכלי כתיבה מקומיות.':'Steimatzky: no Gush Etzion branch on the chain locator (nearest: Sha’ar Binyamin). Showing local book/stationery stores.');
- if(pr&&/ענק היצירה|anak/i.test(st.q))notes.push(he()?'ענק היצירה: לא נמצא סניף בגוש עציון. מוצגות חנויות יצירה מקומיות.':'Anak HaYetzira: no Gush Etzion branch found. Showing local craft stores.');
+ if(!PS&&pr&&/סטימצקי|steimatzky/i.test(st.q))notes.push(he()?'סטימצקי: אין סניף בגוש עציון לפי מפת הסניפים של הרשת (הקרוב: שער בנימין). מוצגות חנויות ספרים וכלי כתיבה מקומיות.':'Steimatzky: no Gush Etzion branch on the chain locator (nearest: Sha’ar Binyamin). Showing local book/stationery stores.');
+ if(!PS&&pr&&/ענק היצירה|anak/i.test(st.q))notes.push(he()?'ענק היצירה: לא נמצא סניף בגוש עציון. מוצגות חנויות יצירה מקומיות.':'Anak HaYetzira: no Gush Etzion branch found. Showing local craft stores.');
+ if(PS){const nm=[];const sn=PS.names&&PS.names[0]?pname(PS.names[0]):'';
+  if(PS.missing)nm.push(s2('missing')(he()?PS.missing.he:PS.missing.en));
+  if(PS.mode==='near')nm.push(s2('near')(PS.phrase));
+  if(PS.mode==='none'){nm.push(PS.store?s2('storeNoItem')(sn,PS.phrase):s2('none')(PS.phrase));if(PS.cand&&PS.cand.length)nm.push(s2('cand'));else if(!PS.store)nm.push(s2('noneNoCand'))}
+  nm.forEach(n=>h+=`<div class="nomatch">${esc(n)}</div>`)}
  notes.forEach(n=>h+=`<div class="note">${esc(n)}</div>`);
- if(pr&&pr.rec&&X.length&&!(pr.names.length===1&&!tileIds.length)){const best=X.slice(0,12).slice().sort((a,b)=>recScore(b.p,o)-recScore(a.p,o))[0];h+=`<div class="card rec" id="inlineRec">${recHtml(best.p,true)}</div>`}
- if(X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
+ if(!PS&&pr&&pr.rec&&X.length&&!(pr.names.length===1&&!tileIds.length)){const best=X.slice(0,12).slice().sort((a,b)=>recScore(b.p,o)-recScore(a.p,o))[0];h+=`<div class="card rec" id="inlineRec">${recHtml(best.p,true)}</div>`}
+ if(!PS&&X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
  if(!pr&&sec&&X.length)h+=topPicks(X.map(z=>z.p));
- h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
- h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
+ if(!(PS&&PS.mode==='none'))h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
+ h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):(PS&&PS.mode==='none'?'':`<div class="empty">${t('empty')}</div>`);
  h+=`<footer>${installLinkHtml()}${versionBarHtml()}</footer>`;
  return h}
 // ---------- automatic scoring (all places, no manual config) ----------
@@ -564,5 +790,6 @@ if(sp.get('q')){$('q').value=sp.get('q');doSearch()}else render();
 if(sp.get('install'))openSheet(guideHtml());
 if(sp.get('menu'))openSheet(menuHtml(P.find(p=>p.id==sp.get('menu'))));
 if(sp.get('rec'))openSheet(`<div class="rec">${recHtml(P.find(p=>p.id==sp.get('rec')))}</div>`);
-window.__gush={parse,recHtml,origin,comparables,pscore,priceIdx,altFor,hav,P};
+window.__gush={audOf,audLevel,prodSearch,parse,recHtml,origin,comparables,pscore,priceIdx,altFor,hav,P};
 })();
+
