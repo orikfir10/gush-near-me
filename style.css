@@ -133,3 +133,8 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--brand);margin:8p
 
 .tile.on{border-color:var(--brand);box-shadow:0 0 0 2px rgba(15,118,110,.35);background:var(--chip)}
 .shop-tiles{margin:2px 0 8px}
+
+.swbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.swrefresh{background:transparent;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;font-size:.82rem}
+.swrefresh:active{transform:scale(.97)}
+code.swver{font-size:.78rem;background:var(--bg);padding:2px 6px;border-radius:6px;direction:ltr}

@@ -28,7 +28,7 @@ he:{title:'הכל בגוש',subtitle:'אוכל, בגדים וחנויות בגו
  dishListNote:s=>`רשימת מנות (בלי מחירים) מ-${s}:`,
  recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
  geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 רוצים את הכל בגוש במסך הבית?',installP:'אפשר להתקין את האתר כאפליקציה, בלי חנות אפליקציות.',install:'התקנה',installApp:'התקנת האפליקציה',installLater:'לא עכשיו',installGuideTitle:'התקנת האפליקציה',installGuideLead:'אפשר להוסיף את «הכל בגוש» למסך הבית ולפתוח אותו כמו אפליקציה, בלי לעבור דרך החנות.',installAndroid:'באנדרואיד (Chrome)',installAndroid1:'לחצו על תפריט שלוש הנקודות בפינה של הדפדפן',installAndroid2:'בחרו «הוספה למסך הבית» או «Install app» / «התקנת האפליקציה»',installAndroid3:'אשרו, ואז פתחו את הסמל ממסך הבית',installIphone:'באייפון (Safari)',installIphoneNote:'צריך לפתוח את האתר ב־Safari. אם הגעתם מוואטסאפ או מ־Chrome, העתיקו את הכתובת ופתחו אותה ב־Safari.',installIphone1:'לחצו על כפתור השיתוף (ריבוע עם חץ למעלה)',installIphone2:'גללו ובחרו «הוסף למסך הבית» / Add to Home Screen',installIphone3:'לחצו «הוסף», ואז פתחו את הסמל ממסך הבית',installOther:'במחשב או בדפדפן אחר',installOtherP:'ב־Chrome אפשר לפעמים ללחוץ על סמל ההתקנה בשורת הכתובת. אם אין אפשרות כזו, עקבו אחרי ההוראות של אנדרואיד או אייפון.',
- footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
+ footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן',refreshLatest:'רענון לגרסה האחרונה',verLabel:'גרסה'},
 en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
  ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
@@ -51,7 +51,7 @@ en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'
  dishListNote:s=>`Dish list (no prices) from ${s}:`,
  recTitle:'💬 Data-based opinion',disc:'This is an automatic opinion computed from real data (Google rating, review count, menu prices, distance). It is not personal taste and adds nothing beyond the sources.',
  geoFail:'Could not get your location. Please pick a town.',installT:'📲 Want All in Gush on your home screen?',installP:'You can install the site as an app, with no app store.',install:'Install',installApp:'Install the app',installLater:'Not now',installGuideTitle:'Install the app',installGuideLead:'Add “All in Gush” to your home screen and open it like an app, with no app store.',installAndroid:'On Android (Chrome)',installAndroid1:'Tap the three-dot menu in the corner of the browser',installAndroid2:'Choose “Add to Home screen” or “Install app”',installAndroid3:'Confirm, then open the icon from your home screen',installIphone:'On iPhone (Safari)',installIphoneNote:'The site must be opened in Safari. If you arrived from WhatsApp or Chrome, copy the address and open it in Safari.',installIphone1:'Tap the Share button (a square with an arrow pointing up)',installIphone2:'Scroll and choose “Add to Home Screen” / «הוסף למסך הבית»',installIphone3:'Tap Add, then open the icon from your home screen',installOther:'On a computer or another browser',installOtherP:'In Chrome you can sometimes click the install icon in the address bar. If it is not there, follow the Android or iPhone steps.',
- footer:'Version 2 (beta). Data from public sources: Israel.com, the places\' own ordering/menu sites, Google ratings (via Exa Places), TiyulMap, Dapei Zahav and kashrut listings. Price, rating and hours appear only when found in a source – missing = "unknown". Distances are straight-line.',updated:'Updated'}};
+ footer:'Version 2 (beta). Data from public sources: Israel.com, the places\' own ordering/menu sites, Google ratings (via Exa Places), TiyulMap, Dapei Zahav and kashrut listings. Price, rating and hours appear only when found in a source – missing = "unknown". Distances are straight-line.',updated:'Updated',refreshLatest:'Refresh to latest',verLabel:'Version'}};
 const t=k=>T[lang][k];
 
 let deferredPrompt=null;
@@ -70,6 +70,22 @@ function installLinkHtml(){
   if(isStandalone())return '';
   return `<button type="button" class="ilink" data-install="1">📲 ${t('installApp')}</button>`;
 }
+function versionBarHtml(){
+  return `<div class="swbar"><span class="sm">${t('verLabel')}: <code class="swver">…</code></span> <button type="button" class="swrefresh" data-swrefresh="1">${t('refreshLatest')}</button></div>`;
+}
+async function fillSwVersion(){
+  let v='';
+  try{const txt=await fetch('sw.js',{cache:'no-store'}).then(r=>r.text());const m=txt.match(/const V='([^']+)'/);if(m)v=m[1]}catch(err){}
+  document.querySelectorAll('.swver').forEach(el=>{if(v)el.textContent=v});
+}
+async function forceRefresh(){
+  try{
+    if(navigator.serviceWorker){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}
+    if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+  }catch(err){}
+  location.reload();
+}
+
 function guideHtml(){
   const ios=isIOS();
   const andBlock=`<div class="istep${ios?'':' first'}"><h4>🤖 ${t('installAndroid')}</h4><ol><li>${t('installAndroid1')}</li><li>${t('installAndroid2')}</li><li>${t('installAndroid3')}</li></ol></div>`;
@@ -234,7 +250,7 @@ function homeView(){const o=origin();let h=installBannerHtml();
   let L=P.filter(x.f).map(p=>({p,d:dist(p,o),open:openState(p)})).filter(z=>z.d==null||z.d<20);
   L.sort((a,b)=>recScore(b.p,o)-recScore(a.p,o));L=L.slice(0,6);if(!L.length)continue;
   h+=`<h2 class="sec">${x.e} ${esc(t('recFor')(TL(x)))}</h2><div class="sub">${o?t('recWhy'):t('recWhyNoLoc')}</div><div class="hscroll">${L.map(mini).join('')}</div>`}
- h+=`<footer>${installLinkHtml()}<div>${t('footer')} ${t('updated')}: ${DATA.generated} · ${P.length}</div></footer>`;
+ h+=`<footer>${installLinkHtml()}${versionBarHtml()}<div>${t('footer')} ${t('updated')}: ${DATA.generated} · ${P.length}</div></footer>`;
  return h}
 function filtersBar(food){return `<div class="filters">
  <button class="chip ${st.open?'on':'ghost'}" data-f="open" type="button">${t('openNow')}</button>
@@ -296,7 +312,7 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  if(X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
  h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
  h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
- h+=`<footer>${installLinkHtml()}</footer>`;
+ h+=`<footer>${installLinkHtml()}${versionBarHtml()}</footer>`;
  return h}
 // ---------- automatic scoring (all places, no manual config) ----------
 const _pi={};
@@ -403,7 +419,7 @@ function render(){document.documentElement.lang=lang;document.documentElement.di
  $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
  const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';
  v.innerHTML=(st.view==='home'&&!st.tile)?homeView():listView();
- syncInstallUI();
+ syncInstallUI();fillSwVersion();
 }
 function go(view,tile){st.view=view;st.tile=tile||null;st.parsed=null;st.q='';$('q').value='';st.price='';render();window.scrollTo({top:0,behavior:'smooth'})}
 function doSearch(){st.q=$('q').value;if(!st.q.trim()){go('home');return}st.parsed=parse(st.q);st.tile=null;st.price='';
@@ -432,6 +448,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPro
 window.addEventListener('appinstalled',()=>{deferredPrompt=null;localStorage.setItem('gushInstallHide','1');const i=$('install');if(i)i.remove();syncInstallUI()});
 document.addEventListener('click',e=>{
   if(e.target.closest('#installDismiss')){dismissInstall();return}
+  if(e.target.closest('[data-swrefresh]')){forceRefresh();return}
   if(e.target.closest('[data-install],#installBtn,#installPerm')){tryInstall();return}
 });
 if('serviceWorker' in navigator&&location.protocol!=='file:'){
@@ -439,6 +456,13 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){
     reg.update();
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update()});
   }).catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{
+    if(!e.data||e.data.type!=='gush-sw-updated')return;
+    const v=e.data.v||'';
+    if(sessionStorage.getItem('gushSwNav')===v)return;
+    sessionStorage.setItem('gushSwNav',v);
+    location.reload();
+  });
   if(navigator.serviceWorker.controller){
     let refreshing=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(refreshing)return;refreshing=true;location.reload()});
