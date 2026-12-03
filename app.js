@@ -199,7 +199,7 @@ function tagsFor(p,x){const c=p.categories.slice(0,3).map(c=>`<span class="tag c
  const kt=p.kosher_type?`<span class="tag">${he()?p.kosher_type:KT_EN[p.kosher_type]}</span>`:'';
  const os=x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:`<span class="tag unk">${t('hoursUnk')}</span>`;
  const dl=p.delivery&&p.delivery.status==='yes'?`<span class="tag deliv">${t('deliv')}</span>`:'';return c+kt+os+dl}
-function ratingHtml(p){return p.rating?`<span class="stars">${stars(p.rating)}</span> <b>${p.rating.toFixed(1)}</b> <span class="sm">(${p.rating_count} ${t('reviews')} · ${esc(p.rating_source.replace(' (via Exa Places)',''))})</span>`:`<span class="sm">${t('noRating')}</span>`}
+function ratingHtml(p){return p.rating?`<span class="stars">${stars(p.rating)}</span> <b>${p.rating.toFixed(1)}</b> <span class="sm">(${p.rating_count} ${t('reviews')}${(p.rating_source)?' · '+esc(String(p.rating_source).replace(' (via Exa Places)','')):''})</span>`:`<span class="sm">${t('noRating')}</span>`}
 function priceLine(p,x){
  if(p.section==='food'){
   const mp=menuPrices(p);
@@ -223,7 +223,7 @@ function card(x,opts={}){const p=x.p;
  const tel=p.phone?`<a class="a-call" href="tel:${esc(p.phone.replace(/[^\d+*]/g,''))}">${t('call')}</a>`:`<a class="a-dis">${t('noPhone')}</a>`;
  const menuBtn=p.section==='food'?`<button class="a-menu" data-menu="${p.id}" type="button">${t('menu')}</button>`:'';
  return `<article class="card" id="c${p.id}"><div class="r1"><div><h3 class="name">${esc(pname(p))}${alt?` <span class="tr">· ${esc(alt)}</span>`:''}</h3><div class="loc">${esc(sName(p.settlement))}${p.address&&!/°|^[A-Z0-9]{4}\+[A-Z0-9]{2,3}/.test(p.address)?' · '+esc(p.address):''}</div></div>${x.d!=null?`<div class="dist">${fmtKm(x.d)}</div>`:''}</div>
- <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
+ <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${p.rating?shortReco(p,origin()):''}${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
  <div class="acts">${tel}<a class="a-waze" target="_blank" rel="noopener" href="${esc(p.waze_url)}">${t('waze')}</a><a class="a-maps" target="_blank" rel="noopener" href="${esc(p.maps_url)}">${t('maps')}</a>${menuBtn}<button class="a-rec" data-rec="${p.id}" type="button">${t('rec')}</button></div></article>`}
 function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div class="nm">${esc(pname(p))}</div><div class="sm">${esc(sName(p.settlement))}${x.d!=null?' · '+fmtKm(x.d):''}</div>
  <div class="row">${p.rating?`<span class="tag"><span class="stars">★</span> ${p.rating.toFixed(1)} (${p.rating_count})</span>`:`<span class="tag unk">${t('noRating')}</span>`}${x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:''}${p.delivery&&p.delivery.status==='yes'?`<span class="tag deliv">${t('deliv')}</span>`:''}</div>
@@ -231,7 +231,6 @@ function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div 
 function locChip(){const l=originLabel();$('locChip').innerHTML=l?`${t('locIs')} <b>${esc(l)}</b><span class="chg">${t('change')}</span>`:`${t('locNone')}<span class="chg">${t('change')}</span>`}
 function homeView(){const o=origin();let h=installBannerHtml();
  if(!o){h+=`<div class="welcome"><div style="font-size:2.4rem">🗺️</div><h3>${t('welcomeH')}</h3><p>${t('welcomeP')}</p><button class="bigbtn" data-geo="1" type="button">${t('useGeo')}</button><div class="sub" style="margin-top:12px">${t('orPick')}</div><div class="setts">${SORDER.map(s=>`<button class="chip" data-sett="${s}" type="button">${esc(sName(s))}</button>`).join('')}</div></div>`}
- h+=installBannerHtml();
  h+=`<h2 class="sec">${t('cats')}</h2>`;
  for(const g of ['food','clothes','shops']){const ts=TILES.filter(x=>x.g===g&&x.n);if(!ts.length)continue;
   h+=`<div class="grpTitle">${t('grp')[g]}</div><div class="tiles">${ts.map(x=>`<button class="tile ${g}" data-tile="${x.id}" type="button"><span class="e">${x.e}</span><div class="l">${esc(TL(x))}</div><div class="n">${t('places')(x.n)}</div></button>`).join('')}</div>`}
@@ -322,6 +321,7 @@ function shortReco(p,o){const H=he(),tags=[];const comp=comparables(p).concat([p
  const rated=nearby.filter(q=>q.rating&&q.rating_count>=5);const med=median(rated.map(q=>q.rating));
  if(p.rating&&p.rating>=4.2&&p.rating_count>=20)tags.push((H?'פופולרי':'Popular')+` (${p.rating.toFixed(1)}, ${p.rating_count} ${H?'ביקורות':'reviews'})`);
  else if(p.rating&&med!=null&&p.rating-med>=.25&&p.rating_count>=10)tags.push((H?'דירוג גבוה':'High rating')+` (${p.rating.toFixed(1)}, ${p.rating_count} ${H?'ביקורות':'reviews'})`);
+ else if(p.rating)tags.push(`★ ${p.rating.toFixed(1)} (${p.rating_count} ${H?'ביקורות':'reviews'})`);
  if(p.delivery&&p.delivery.status==='yes')tags.push(H?'משלוחים':'Delivery');
  if(openState(p)===true)tags.push(H?'פתוח עכשיו':'Open now');
  if(menuN(p)>=15)tags.push(H?'תפריט מלא':'Full menu');

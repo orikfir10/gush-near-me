@@ -128,3 +128,5 @@ html.standalone .install,html.standalone .ibtn,html.standalone .ilink{display:no
 details.more summary{cursor:pointer;font-weight:700;color:var(--brand);margin:8px 0}
 .sitems{font-size:.9rem;margin:8px 0;line-height:1.6}
 .line.warn{color:#b45309;font-weight:600}
+
+.card .sreco{margin:8px 0 4px;padding:8px 10px;background:var(--chip);border-radius:12px}.card .sreco .sm{color:var(--ink);font-size:.84rem}
