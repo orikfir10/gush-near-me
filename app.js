@@ -240,10 +240,11 @@ const CLOTHRX=/בגד|שמל|חולצ|חליפ|מכנס|חצאי|ג'?ינס|מע
 const CLOTHVOC=['חולצה','חולצות','שמלה','שמלות','חצאית','חצאיות','מכנסיים','מכנסים','חליפה','חליפות','נעליים','גרביים','מעיל','מעילים','סוודר','סריג','כובע','פיג׳מה','טייצים','עניבה','חגורה','בגדים','גופיה'].map(nz);
 const AUDW={boys:/^(בנימ|נערימ|boys?|boy's)$/,girls:/^(בנות|ילדות|נערות|girls?|girl's)$/,women:/^(נשימ|אישה|אשה|אשתי|נשי|נשית|women|woman|ladies|womens?)$/,men:/^(גברימ|גבר|גברי|גברים|men|man|mens?)$/,babies:/^(תינוק|תינוקות|תינוקת|פעוט|פעוטות|babies|baby|infant|infants|toddlers?)$/,kids:/^(ילדימ|ילד|ילדי|נוער|kids?|children|child)$/};
 const AUDP=/^[הלבו]/;
-function audOfText(s){const a=new Set();const n=' '+nz(s)+' ';
- if(/ (ל?נשימ|לאישה|ל?נשית) /.test(n))a.add('women');if(/ (ל?גברימ|ל?גבר|ל?גברי) /.test(n))a.add('men');
- if(/ (ל?בנימ|ל?נערימ) /.test(n))a.add('boys');if(/ (ל?בנות|ל?ילדות|ל?נערות) /.test(n))a.add('girls');
- if(/ (ל?תינוקות|ל?תינוק|ל?פעוטות) /.test(n))a.add('babies');if(/ (ל?ילדימ|נוער) /.test(n))a.add('kids');return a}
+function audOfText(s){const a=new Set();const n=' '+nz(s)+' ';const P_='ו?ל?';
+ const t=(w)=>new RegExp(' '+P_+'(?:'+w+') ').test(n);
+ if(t('נשימ|אישה|נשית'))a.add('women');if(t('גברימ|גבר|גברי'))a.add('men');
+ if(t('בנימ|נערימ'))a.add('boys');if(t('בנות|ילדות|נערות'))a.add('girls');
+ if(t('תינוקות|תינוק|פעוטות'))a.add('babies');if(t('ילדימ|נוער'))a.add('kids');return a}
 const WOMENCATS=['בגדי נשים','שמלות כלה','שמלות לאירועים'],MENCATS=['בגדי גברים','חליפות'];
 function itemAud(it){const a=audOfText(it);return a}
 // audience of a clothing store: only real info = categories, note, name, website, price-example item names
