@@ -374,7 +374,7 @@ function valueNote(p){const H=he();const mp=menuPrices(p);if(!mp.length)return n
  return {k:'mid',t:H?`מחירים דומים לחציון של ${n} מקומות דומים שיש לנו מחירים שלהם`:`prices close to the median of ${n} similar places we have prices for`}}
 function factReco(p){const H=he();const out=[];const v=valueNote(p);
  if(p.rating){const n=p.rating_count||0;const near=comparables(p).filter(q=>hav(p.lat,p.lng,q.lat,q.lng)<12&&q.rating&&q.rating_count>=5);const med=median(near.map(q=>q.rating));
-  let s=H?`דירוג ${p.rating.toFixed(1)} מ-${n} ביקורות בגוגל`:`Rated ${p.rating.toFixed(1)} from ${n} Google reviews`;
+  let s=H?`דירוג ${p.rating.toFixed(1)} מ-${n===1?'ביקורת אחת':n===2?'שתי ביקורות':n+' ביקורות'} בגוגל`:`Rated ${p.rating.toFixed(1)} from ${n} Google review${n===1?'':'s'}`;
   if(med!=null&&near.length>=3){const d=p.rating-med;s+=H?(d>=.2?`, מעל חציון האזור (${med.toFixed(1)})`:d<=-.2?`, מתחת לחציון האזור (${med.toFixed(1)})`:`, בסביבת חציון האזור (${med.toFixed(1)})`):(d>=.2?`, above the area median (${med.toFixed(1)})`:d<=-.2?`, below the area median (${med.toFixed(1)})`:`, near the area median (${med.toFixed(1)})`)}
   if(n<10)s+=H?'. מעט ביקורות, אז הדירוג פחות אמין':'. Few reviews, so the rating is less reliable';
   out.push(s)}
