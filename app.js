@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let lang=localStorage.getItem('gushLang')||'he';
 const he=()=>lang==='he';
 const T={
-he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
+he:{title:'הכל בגוש',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
  ph:'למשל: אני בנווה דניאל ורוצה שווארמה בין 50 ל-70 ש"ח',
  tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
  locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
@@ -29,7 +29,7 @@ he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויו�
  recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
  geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 התקינו את האתר כאפליקציה במסך הבית',install:'התקנה',
  footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
-en:{title:'Gush Near Me',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
+en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
  ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
  locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
@@ -107,7 +107,8 @@ function openState(p){if(!p.hours)return null;const n=nowIL();const today=p.hour
 function todayHours(p){if(!p.hours)return null;const r=p.hours[nowIL().d]||[];if(!r.length)return t('closedToday');return r.map(([a,b])=>`${a}–${b==='24:00'?'00:00':b}`).join(', ')}
 function openUntil(p){if(!p.hours)return null;const n=nowIL();for(const[s,e]of(p.hours[n.d]||[])){let A=mins(s),B=mins(e);if(B===0)B=1440;if(B<=A)B+=1440;if(n.m>=A&&n.m<B)return e==='24:00'?'00:00':e}
  for(const[s,e]of(p.hours[(n.d+6)%7]||[])){let A=mins(s),B=mins(e);if(B<A&&B!==0&&n.m<B)return e}return null}
-function priceBrief(p){if(p.section==='food'){const mp=menuPrices(p);if(mp.length){const v=mp.map(i=>i.price);return t('dishRange')(Math.min(...v),Math.max(...v))}return ''}
+const staleTxt=p=>p.menu&&p.menu.stale?(he()?p.menu.note_he:p.menu.note_en):'';
+function priceBrief(p){if(p.section==='food'){const mp=menuPrices(p);if(mp.length){const v=mp.map(i=>i.price);return t('dishRange')(Math.min(...v),Math.max(...v))+(p.menu.stale?(he()?' (מ-2018, כנראה לא עדכני)':' (2018, likely outdated)'):'')}return ''}
  const ex=p.price_examples||[];if(ex.length){const e=ex[0];return `💰 ${he()?e.item_he:e.item_en}: ${e.price}`}return ''}
 function hoursBrief(p){const th=todayHours(p);if(!th)return '';const u=openState(p)===true?openUntil(p):null;return `🕒 ${t('today')}: ${th}${u?` · ${he()?'פתוח עד':'open until'} ${u}`:''}`}
 const sName=s=>he()?s:(SETT_EN[s]||s);
@@ -165,7 +166,7 @@ function priceLine(p,x){
   const mp=menuPrices(p);
   if(mp.length){const a=Math.min(...mp.map(i=>i.price)),b=Math.max(...mp.map(i=>i.price));
    let hits='';if(x.hits&&x.hits.length)hits=`<div class="prices">${x.hits.slice(0,4).map(i=>`<div class="p"><span>${esc(i.name)}</span><b class="hit">${i.price} ₪</b></div>`).join('')}</div>`;
-   return `<div class="line">${t('dishRange')(a,b)} <span class="sm">· ${t('src')}: ${esc(p.menu.via||p.menu.source)}</span></div>${hits}`}
+   return `<div class="line">${t('dishRange')(a,b)} <span class="sm">· ${t('src')}: ${esc(p.menu.via||p.menu.source)}</span></div>${p.menu.stale?`<div class="line sm warn">⚠️ ${esc(staleTxt(p))}</div>`:''}${hits}`}
   if(p.menu)return `<div class="line sm">${t('dishesNoPrice')}</div>`;
   return `<div class="line sm">${t('noMenu')}</div>`}
  if(p.price_examples&&p.price_examples.length)return `<div class="prices"><div class="sm">${t('priceEx')}</div>${p.price_examples.slice(0,5).map(e=>`<div class="p"><span>${esc(he()?e.item_he:e.item_en)}</span><b>${esc(e.price)}</b></div><div class="sm">${t('src')}: ${esc(e.source)}</div>`).join('')}</div>`;
@@ -262,7 +263,7 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
 // ---------- automatic scoring (all places, no manual config) ----------
 const _pi={};
 function priceIdx(p){if(p.id in _pi)return _pi[p.id];let r=null;const mp=menuPrices(p);
- if(mp.length&&p.menu.via!=='מחיר רשת מסניף אחר'){const pc=comparables(p).filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר');
+ if(mp.length&&p.menu.via!=='מחיר רשת מסניף אחר'&&!p.menu.stale){const pc=comparables(p).filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר'&&!q.menu.stale);
   if(pc.length>=2)r=median(mp.map(i=>i.price))/median(pc.map(q=>median(menuPrices(q).map(i=>i.price))))}
  return _pi[p.id]=r}
 function menuN(p){return p.menu&&p.menu.items?p.menu.items.length:0}
@@ -318,13 +319,14 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
   lines.push(s)}else lines.push(H?'אין לנו דירוג למקום הזה, אז קשה להעריך איכות.':'We have no rating for this place, so quality is hard to judge.');
  let priceRel=null;
  const mp=menuPrices(p);
- if(mp.length){const m=median(mp.map(i=>i.price));const pc=comp.filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר');
+ if(mp.length){const m=median(mp.map(i=>i.price));const pc=comp.filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר'&&!q.menu.stale);
   let s=H?`מחירי מנות לפי התפריט: ${Math.min(...mp.map(i=>i.price))}–${Math.max(...mp.map(i=>i.price))} ₪ (מחיר אמצעי ${m} ₪).`:`Menu prices: ${Math.min(...mp.map(i=>i.price))}–${Math.max(...mp.map(i=>i.price))} NIS (middle price ${m} NIS).`;
   if(pc.length){const cm=median(pc.map(q=>median(menuPrices(q).map(i=>i.price))));priceRel=m/cm;
    const names=pc.slice(0,3).map(q=>pname(q)).join(', ');
    s+=H?(priceRel>1.15?` זה יקר בערך ב-${Math.round((priceRel-1)*100)}% מהמקומות הדומים שיש לנו מחירים שלהם (${names}).`:priceRel<.87?` זה זול בערך ב-${Math.round((1-priceRel)*100)}% מהמקומות הדומים שיש לנו מחירים שלהם (${names}).`:` המחירים דומים למקומות הדומים שיש לנו מחירים שלהם (${names}).`)
      :(priceRel>1.15?` About ${Math.round((priceRel-1)*100)}% pricier than similar places we have prices for (${names}).`:priceRel<.87?` About ${Math.round((1-priceRel)*100)}% cheaper than similar places we have prices for (${names}).`:` Similar to comparable places we have prices for (${names}).`)}
   else s+=H?' אין לנו מחירים של מקומות דומים להשוואה.':' We have no comparable prices to compare with.';
+  if(p.menu.stale)s+=' ⚠️ '+staleTxt(p)+'.';
   if(p.menu.via==='מחיר רשת מסניף אחר')s+=H?' (המחירים מסניף אחר של הרשת.)':' (Prices are from another branch of the chain.)';
   lines.push(s)}
  else if(p.price_examples&&p.price_examples.length)lines.push((H?'מחירים שמצאנו: ':'Prices we found: ')+p.price_examples.map(e=>`${H?e.item_he:e.item_en} ${e.price}`).join(' · '));
@@ -345,7 +347,7 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
  return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${shortReco(p,o)}${sampleItems(p)}<div class="verdict">${esc(v)}</div>${altHtml(p,o)}<details class="more"><summary>${H?'הפירוט המלא':'Full details'}</summary>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${altS?`<p>💡 ${esc(altS)}</p>`:''}</details><div class="disc">${t('disc')}</div>`}
 function menuHtml(p){const m=p.menu;let h=`<h3>${t('menuTitle')} · ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>`;
  if(!m){return h+`<p class="note">${t('menuNone')}</p>`}
- const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;
+ const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;if(m.stale)h+=`<div class="note">⚠️ ${esc(staleTxt(p))}</div>`;
  const by={};for(const i of m.items){(by[i.cat||'']=by[i.cat||'']||[]).push(i)}
  for(const[c,its]of Object.entries(by)){if(c)h+=`<div class="mcat">${esc(c)}</div>`;
   h+=its.map(i=>{const hit=hi&&i.price>=lo&&i.price<=hi;return `<div class="mi"><div>${esc(i.name)}${i.desc?`<div class="d">${esc(i.desc)}</div>`:''}</div><b class="${hit?'hit':''}">${i.price!=null?i.price+' ₪':(he()?'מחיר לא פורסם':'price n/a')}</b></div>`}).join('')}
@@ -357,7 +359,7 @@ function closeSheet(){$('sheet').classList.remove('open');$('sheetBg').classList
 // ---------- main render ----------
 function render(){document.documentElement.lang=lang;document.documentElement.dir=he()?'rtl':'ltr';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
- $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'מה קרוב בגוש? | Gush Near Me':'Gush Near Me | מה קרוב בגוש?';
+ $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'הכל בגוש | All in Gush':'All in Gush | הכל בגוש';
  locChip();
  $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
  const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';

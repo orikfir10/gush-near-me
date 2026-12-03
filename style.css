@@ -108,3 +108,4 @@ footer{max-width:820px;margin:16px auto 20px;padding:0 16px;color:var(--muted);f
 @media (prefers-color-scheme:dark){.alt{background:#2a1a0b;border-color:#7c2d12}.alt .al{color:#fb923c}.alt .sm{color:#fed7aa}}
 details.more summary{cursor:pointer;font-weight:700;color:var(--brand);margin:8px 0}
 .sitems{font-size:.9rem;margin:8px 0;line-height:1.6}
+.line.warn{color:#b45309;font-weight:600}
