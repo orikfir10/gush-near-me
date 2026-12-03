@@ -227,9 +227,20 @@ function delivLine(p){const d=p.delivery;if(!d||d.status==='unknown'&&!d.note)re
  if(d.status==='yes')return `<div class="line sm">🛵 ${t('delivHow')}: ${esc(d.how)} <span class="sm">· ${t('src')}: ${esc(d.source)}, ${esc(d.date)}${d.note?' · '+esc(d.note):''}</span></div>`;
  return `<div class="line sm">${t('delivUnk')} · ${esc(d.note)} (${esc(d.source)}, ${esc(d.date)})</div>`}
 function hoursSrc(p){return p.hours_source&&!/Google/.test(p.hours_source)?`<div class="line sm">${t('src')}: ${esc(p.hours_source)}</div>`:''}
+
+function userNote(p){
+  const H=he();let n=H?p.note_he:p.note_en;if(!n)return '';
+  n=n.replace(/(?:^|[.!?…] )\s*[^.!?…]*?(?:קואורדינט\w*|משוער\w*|OpenStreetMap|nominatim|לא מספר בית|מספר המתחם|מספר מתחם האוכל|לא בהכרח קו ישיר|Approximate coordinates|complex number|food court number)[^.!?…]*[.!?…]?/gi,' ').replace(/\s+/g,' ').trim();
+  if(!n)return '';
+  if(p.reco&&(n===p.reco.he||n===p.reco.en||/^(לפי )?ביקור(ת|ות)|Google review|Per Google|Per visitor|Per rest|Per 10bis|Per Zips|Per reader/i.test(n)))return '';
+  const keep=/כדאי להתקשר|לא אומת|לא מצאנו במקור|חנות נפרדת|פתוחה רק|שעות הפתיחה|call to ask|not verified|separate from|only (Tue|Thu|open)|hours? (are|is) (inconsistent|not consistent)|Event Collection|שמלות לאירועים|אופנה צנועה|טופס ירוק|בדיקות ראייה|מחיר רשת|סניף אחר|לא עדכני|עלולים להיות/;
+  const hide=/מופיע ברשימת|לפי תיירות|לפי עיריית|לפי אתר|לפי דפי זהב|לפי בזק|לפי רשימת|מתארת את עצמה|מסווגת בגוגל|Listed on Google|Self-describ|per (the )?(Dapei|Bezeq|municipality|tourism|Kenyon|Koren|chain site|store site)/i;
+  if(hide.test(n)&&!keep.test(n))return '';
+  return n;
+}
 function card(x,opts={}){const p=x.p;
  const alt=he()?(p.name_en&&!p.name.includes(p.name_en)?p.name_en:''):(p.name_en&&p.name_en!==p.name?p.name:'');
- const note=he()?p.note_he:p.note_en;
+ const note=userNote(p);
  const kash=p.kashrut&&p.kashrut.length?`<div class="line sm">✡ ${t('kashrut')}: ${p.kashrut.map(k=>esc(he()?k:(KASH_EN[k]||k))).join(', ')}</div>`:'';
  const th=todayHours(p);
  const tel=p.phone?`<a class="a-call" href="tel:${esc(p.phone.replace(/[^\d+*]/g,''))}">${t('call')}</a>`:`<a class="a-dis">${t('noPhone')}</a>`;
@@ -458,7 +469,7 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
  else lines.push(H?'אין לנו מחירים מהמקום הזה.':'We have no prices from this place.');
  const dd=p.delivery;lines.push(dd&&dd.status==='yes'?(H?'🛵 משלוחים: ':'🛵 Delivery: ')+dd.how+` (${dd.source}, ${dd.date})`:(H?'משלוחים: לא ידוע.':'Delivery: unknown.'));
  const hb=hoursBrief(p);if(hb)lines.push(hb+(openState(p)===true?'':(openState(p)===false?(H?' (סגור עכשיו)':' (closed now)'):'')));
- const note=H?p.note_he:p.note_en;if(note)lines.push((H?'מה כתוב בביקורות/במקור: ':'What reviews/sources say: ')+note);
+ const note=userNote(p);if(note)lines.push((H?'מה כתוב במקור: ':'From the source: ')+note);
  const good=p.rating>=4.5&&p.rating_count>=30,ok=p.rating>=4.2;
  let v;
  if(!p.rating)v=H?'ℹ️ עדיין אין ביקורות על המקום, ולכן לא נטען שהוא טוב או לא טוב. '+factReco(p):'ℹ️ No reviews yet, so we do not claim it is good or bad. '+factReco(p);
