@@ -230,9 +230,12 @@ function hoursSrc(p){return p.hours_source&&!/Google/.test(p.hours_source)?`<div
 
 function userNote(p){
   const H=he();let n=H?p.note_he:p.note_en;if(!n)return '';
-  n=n.replace(/(?:^|[.!?…] )\s*[^.!?…]*?(?:קואורדינט\w*|משוער\w*|OpenStreetMap|nominatim|לא מספר בית|מספר המתחם|מספר מתחם האוכל|לא בהכרח קו ישיר|Approximate coordinates|complex number|food court number)[^.!?…]*[.!?…]?/gi,' ').replace(/\s+/g,' ').trim();
+  const intern=/קואורדינט|OpenStreetMap|nominatim|לא מספר בית|מספר המתחם|מספר מתחם|לא בהכרח קו ישיר|Approximate coordinates|complex number|food court number/i;
+  if(intern.test(n)){
+    n=n.split(/(?<=[.!?…])\s+/).filter(s=>!intern.test(s)&&!/^\d{1,2}\.\d{2}\.\d{4}/.test(s.trim())).join(' ').trim();
+  }
   if(!n)return '';
-  if(p.reco&&(n===p.reco.he||n===p.reco.en||/^(לפי )?ביקור(ת|ות)|Google review|Per Google|Per visitor|Per rest|Per 10bis|Per Zips|Per reader/i.test(n)))return '';
+  if(p.reco&&(n===p.reco.he||n===p.reco.en||/ביקור(ת|ות)|Google review|Per Google|Per visitor|Per rest|Per 10bis|Per Zips|Per reader/i.test(n)))return '';
   const keep=/כדאי להתקשר|לא אומת|לא מצאנו במקור|חנות נפרדת|פתוחה רק|שעות הפתיחה|call to ask|not verified|separate from|only (Tue|Thu|open)|hours? (are|is) (inconsistent|not consistent)|Event Collection|שמלות לאירועים|אופנה צנועה|טופס ירוק|בדיקות ראייה|מחיר רשת|סניף אחר|לא עדכני|עלולים להיות/;
   const hide=/מופיע ברשימת|לפי תיירות|לפי עיריית|לפי אתר|לפי דפי זהב|לפי בזק|לפי רשימת|מתארת את עצמה|מסווגת בגוגל|Listed on Google|Self-describ|per (the )?(Dapei|Bezeq|municipality|tourism|Kenyon|Koren|chain site|store site)/i;
   if(hide.test(n)&&!keep.test(n))return '';
