@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let lang=localStorage.getItem('gushLang')||'he';
 const he=()=>lang==='he';
 const T={
-he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
+he:{title:'כל הגוש',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
  ph:'למשל: אני בנווה דניאל ורוצה שווארמה בין 50 ל-70 ש"ח',
  tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
  locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
@@ -29,7 +29,7 @@ he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויו�
  recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
  geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 התקינו את האתר כאפליקציה במסך הבית',install:'התקנה',
  footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
-en:{title:'Gush Near Me',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
+en:{title:'Kol HaGush',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
  ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
  locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
@@ -81,8 +81,15 @@ const TILES=[
  {id:'shoes',g:'clothes',e:'👟',he:'נעליים',en:'Shoes',f:p=>has(p,'נעליים')},
  {id:'elec',g:'shops',e:'📱',he:'חשמל וסלולר',en:'Electronics & phones',f:p=>has(p,'מוצרי חשמל','סלולר','תיקון מחשבים')},
  {id:'super',g:'shops',e:'🛒',he:'סופרמרקטים',en:'Supermarkets',f:p=>has(p,'סופרמרקט')},
- {id:'home',g:'shops',e:'🏠',he:'בית ומתנות',en:'Home & gifts',f:p=>has(p,'כלי בית','מתנות','בית וגן','כללי','פארם וטיפוח')},
+ {id:'home',g:'shops',e:'🏠',he:'בית ומתנות',en:'Home & gifts',f:p=>has(p,'כלי בית','מתנות','בית וגן','כללי','ריהוט','פרחים')},
  {id:'malls',g:'shops',e:'🏬',he:'מרכזי קניות',en:'Shopping centers',f:p=>has(p,'מרכז קניות')},
+ {id:'books',g:'shops',e:'📚',he:'ספרים וכלי כתיבה',en:'Books & stationery',f:p=>has(p,'ספרים וכלי כתיבה')},
+ {id:'craft',g:'shops',e:'🎨',he:'יצירה ותחביבים',en:'Arts, crafts & hobbies',f:p=>has(p,'יצירה ותחביבים')},
+ {id:'toys',g:'shops',e:'🧸',he:'צעצועים ומשחקים',en:'Toys & games',f:p=>has(p,'צעצועים')},
+ {id:'judaica',g:'shops',e:'🕎',he:'יודאיקה',en:'Judaica',f:p=>has(p,'יודאיקה')},
+ {id:'pharm',g:'shops',e:'💊',he:'פארם, אופטיקה וטבע',en:'Pharmacy, optics & health',f:p=>has(p,'פארם וטיפוח','משקפיים','מוצרי טבע ובריאות','מספרה')},
+ {id:'build',g:'shops',e:'🔨',he:'חומרי בניין וכלי עבודה',en:'Building & tools',f:p=>has(p,'חומרי בניין')},
+ {id:'drinks',g:'shops',e:'🍷',he:'משקאות ויין',en:'Drinks & wine',f:p=>has(p,'משקאות ואלכוהול')},
  {id:'pets',g:'shops',e:'🐾',he:'חיות מחמד',en:'Pets',f:p=>has(p,'חיות מחמד')}];
 TILES.forEach(x=>x.n=P.filter(x.f).length);
 const TL=x=>he()?x.he:x.en;
@@ -116,7 +123,7 @@ const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return
 const menuPrices=p=>p.menu&&p.menu.has_prices?p.menu.items.filter(i=>i.price&&!i.extra):[];
 // ---------- parsing ----------
 const FOOD=[[/שו?וא?ר?מ|שאו?ר?מ|shawa?rma|shwarma/i,'shawarma'],[/פלאפל|falafel/i,'shawarma'],[/חומוס|hummus/i,'shawarma'],[/פיצ|pizz/i,'pizza'],[/בורגר|המבורג|burger/i,'burger'],[/סושי|אסייתי|סיני|sushi|asian|chinese/i,'sushi'],[/קפה|cafe|café|coffee/i,'cafe'],[/מאפי|מאפה|לחם|בייגל|עוגה|bakery|bagel|bread|cake/i,'bakery'],[/גליד|קינוח|וופל|ice ?cream|dessert|waffle/i,'sweets'],[/חלבי|dairy/i,'dairy'],[/בשרי|בשר|סטייק|גריל|על האש|\bmeat\b|steak|grill/i,'meat'],[/מסעד|restaurant/i,'rest']];
-const SHOP=[[/בגדי? ?ילדים|תינוק|kids'? ?cloth|baby/i,'kids'],[/נעל|shoe|sneaker/i,'shoes'],[/אייפון|טלפון|סלולר|פלאפון|מחשב|חשמל|מקרר|מכונת כביסה|תנור|טלוויזי|iphone|phone|mobile|electronic|fridge|washing|appliance|laptop|computer/i,'elec'],[/סופר|מכולת|supermarket|grocer/i,'super'],[/חיות|כלב|חתול|\bpets?\b|dog|cat food/i,'pets'],[/כלי בית|מתנ|gift|homeware/i,'home'],[/קניון|מרכז מסחרי|mall|shopping cent/i,'malls'],[/בגד|שמל|חולצ|חליפ|מכנס|חצאית|אופנ|ללבוש|clothes|clothing|dress|shirt|suit|fashion|skirt|wear/i,'clothes']];
+const SHOP=[[/ספר|ספרים|סטימצקי|כלי כתיבה|מכשירי כתיבה|ציוד משרדי|ציוד בית ספר|דפים|book|stationery|steimatzky/i,'books'],[/יצירה|ענק היצירה|אומנות|אמנות|צבעים לציור|craft|art suppl/i,'craft'],[/צעצוע|משחקי|בימבה|toy/i,'toys'],[/יודאיקה|תפילין|מזוזה|ספרי קודש|תשמישי קדושה|כיפות|judaica|tefillin|mezuzah/i,'judaica'],[/פארם|סופר.?פארם|בית מרקחת|משקפיים|אופטיקה|אופטיק|טבע|ויטמינ|pharm|optic|glasses|vitamin/i,'pharm'],[/חומרי בניין|כלי עבודה|צבע לבית|טמבור|ברגים|hardware|building mat|tools|paint/i,'build'],[/משקאות|(?:^|\s)[הב]?יין(?:\s|$)|אלכוהול|וויסקי|wine|liquor|drinks/i,'drinks'],[/בגדי? ?ילדים|תינוק|kids'? ?cloth|baby/i,'kids'],[/נעל|shoe|sneaker/i,'shoes'],[/אייפון|טלפון|סלולר|פלאפון|מחשב|חשמל|מקרר|מכונת כביסה|תנור|טלוויזי|iphone|phone|mobile|electronic|fridge|washing|appliance|laptop|computer/i,'elec'],[/סופר|מכולת|supermarket|grocer/i,'super'],[/חיות|כלב|חתול|\bpets?\b|dog|cat food/i,'pets'],[/כלי בית|מתנ|gift|homeware/i,'home'],[/קניון|מרכז מסחרי|mall|shopping cent/i,'malls'],[/בגד|שמל|חולצ|חליפ|מכנס|חצאית|אופנ|ללבוש|clothes|clothing|dress|shirt|suit|fashion|skirt|wear/i,'clothes']];
 const OCC=/חתונ|אירוע|חגיג|ערב|בר ?מצו|בת ?מצו|אלגנט|שבת חתן|wedding|event|formal|party|festive|mitzvah|elegant|evening/i;
 const REC=/שווה|ממליץ|מומלץ|תמליץ|המלצ|כדאי|recommend|worth|should i|is it good/i;
 const PLACE_RX=[[/נו?וה ?דניאל|neve ?dani?y?el/i,'נווה דניאל'],[/אפרת|efrat/i,'אפרת'],[/אלעזר|el'?azar/i,'אלעזר'],[/אלון ?שבות|alon ?shv?u?t/i,'אלון שבות'],[/צומת|רמי ?לוי|קניון הרים|junction|rami ?levy|harim/i,'צומת הגוש'],[/כפר ?עציון|kfar ?etz?ion/i,'כפר עציון'],[/מגדל ?עוז|migdal ?oz/i,'מגדל עוז'],[/בת ?עין|bat ?ayin/i,'בת עין'],[/הר ?גילה|har ?gil+o/i,'הר גילה'],[/תקוע|teko?a/i,'תקוע'],[/ביתר|beitar|betar/i,'ביתר עילית'],[/ראש ?צורים|rosh ?tz?urim/i,'ראש צורים'],[/נוקדים|nokdim/i,'נוקדים'],[/כרמי ?צור|karmei ?tz?ur/i,'כרמי צור']];
@@ -244,13 +251,62 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
   if(pr.rec)k.push(`<span class="k">💬 ${kw.rec}</span>`);
   if(k.length)h+=`<div class="understood">${t('understood')} ${k.join(' · ')}</div>`}
  h+=filtersBar(sec?sec==='food':(!tileIds.length||tileIds.some(id=>tileById(id).g==='food')));
+ if(pr&&/סטימצקי|steimatzky/i.test(st.q))notes.push(he()?'סטימצקי: אין סניף בגוש עציון לפי מפת הסניפים של הרשת (הקרוב: שער בנימין). מוצגות חנויות ספרים וכלי כתיבה מקומיות.':'Steimatzky: no Gush Etzion branch on the chain locator (nearest: Sha’ar Binyamin). Showing local book/stationery stores.');
+ if(pr&&/ענק היצירה|anak/i.test(st.q))notes.push(he()?'ענק היצירה: לא נמצא סניף בגוש עציון. מוצגות חנויות יצירה מקומיות.':'Anak HaYetzira: no Gush Etzion branch found. Showing local craft stores.');
  notes.forEach(n=>h+=`<div class="note">${esc(n)}</div>`);
  if(pr&&pr.rec&&X.length&&!(pr.names.length===1&&!tileIds.length)){const best=X.slice(0,12).slice().sort((a,b)=>recScore(b.p,o)-recScore(a.p,o))[0];h+=`<div class="card rec" id="inlineRec">${recHtml(best.p,true)}</div>`}
+ if(X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
  h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
  h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
  return h}
+// ---------- automatic scoring (all places, no manual config) ----------
+const _pi={};
+function priceIdx(p){if(p.id in _pi)return _pi[p.id];let r=null;const mp=menuPrices(p);
+ if(mp.length&&p.menu.via!=='מחיר רשת מסניף אחר'){const pc=comparables(p).filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר');
+  if(pc.length>=2)r=median(mp.map(i=>i.price))/median(pc.map(q=>median(menuPrices(q).map(i=>i.price))))}
+ return _pi[p.id]=r}
+function menuN(p){return p.menu&&p.menu.items?p.menu.items.length:0}
+// score: Bayesian rating (weighted by review count) + price + menu completeness + open now - distance
+function pscore(p,o){let s=radj(p);const pi=priceIdx(p);if(pi!=null)s+=Math.max(-.5,Math.min(.5,(1-pi)*1.2));
+ s+=Math.min(menuN(p),30)/30*.3;const op=openState(p);if(op===true)s+=.3;else if(op===false)s-=.4;
+ const d=dist(p,o);if(d!=null)s-=Math.min(d,25)*.1;return s}
+function openTxt(p){const u=openState(p)===true?openUntil(p):null;return u?(he()?`פתוח עד ${u}`:`open until ${u}`):(he()?'פתוח עכשיו':'open now')}
+function sampleItems(p){const mp=menuPrices(p);if(!mp.length)return '';const its=mp.slice(0,4);const src=p.menu&&p.menu.source?` <span class="sm">(${esc(p.menu.source)}${p.menu.date?', '+esc(p.menu.date):''})</span>`:'';
+ return `<div class="sitems"><b>${he()?'מנות ומחירים':'Dishes & prices'}:</b> ${its.map(i=>`${esc(i.name)} <b>${i.price} ₪</b>`).join(' · ')}${src}</div>`}
+// short recommendation: tags + one line, real data only
+function shortReco(p,o){const H=he(),tags=[];const comp=comparables(p).concat([p]);
+ const nearby=comp.filter(q=>hav(p.lat,p.lng,q.lat,q.lng)<12);
+ if(o){const d=dist(p,o);const closer=nearby.filter(q=>dist(q,o)<d-0.05).length;if(!closer&&nearby.length>1)tags.push(H?'הכי קרוב':'Closest')}
+ const pi=priceIdx(p);if(pi!=null&&pi<.87)tags.push(H?'מחיר משתלם':'Good value');
+ const rated=nearby.filter(q=>q.rating&&q.rating_count>=5);const med=median(rated.map(q=>q.rating));
+ if(p.rating&&p.rating>=4.2&&p.rating_count>=20)tags.push((H?'פופולרי':'Popular')+` (${p.rating.toFixed(1)}, ${p.rating_count} ${H?'ביקורות':'reviews'})`);
+ else if(p.rating&&med!=null&&p.rating-med>=.25&&p.rating_count>=10)tags.push((H?'דירוג גבוה':'High rating')+` (${p.rating.toFixed(1)}, ${p.rating_count} ${H?'ביקורות':'reviews'})`);
+ if(p.delivery&&p.delivery.status==='yes')tags.push(H?'משלוחים':'Delivery');
+ if(openState(p)===true)tags.push(H?'פתוח עכשיו':'Open now');
+ if(menuN(p)>=15)tags.push(H?'תפריט מלא':'Full menu');
+ const bits=[];const pb=priceBrief(p);if(pb)bits.push(pb);const hb=hoursBrief(p);if(hb)bits.push(hb);
+ if(p.rating&&p.rating_count<20)bits.push(H?`מעט ביקורות (${p.rating_count})`:`few reviews (${p.rating_count})`);
+ if(!tags.length&&!p.rating)tags.push(H?'אין מספיק נתונים':'Not enough data');
+ return `<div class="sreco"><div class="tags">${tags.map(x=>`<span class="tag rc">${esc(x)}</span>`).join('')}</div>${bits.length?`<div class="sm">${bits.map(esc).join(' · ')}</div>`:''}</div>`}
+// alternative nearby: only if genuinely better on data; reasons cite real data
+function altFor(ref,o){const H=he();const pool=comparables(ref).filter(q=>q.id!==ref.id&&hav(ref.lat,ref.lng,q.lat,q.lng)<10&&(!o||dist(q,o)<15));
+ const base=pscore(ref,o);let best=null;
+ for(const q of pool){const gain=pscore(q,o)-base;if(gain<.25)continue;
+  const R=[];const dr=q.rating&&ref.rating&&radj(q)-radj(ref)>=.15&&q.rating_count>=15;
+  if(dr)R.push({w:3,t:H?`דירוג גבוה יותר (${q.rating.toFixed(1)} מול ${ref.rating.toFixed(1)})`:`higher rating (${q.rating.toFixed(1)} vs ${ref.rating.toFixed(1)})`});
+  if(!ref.rating&&q.rating&&q.rating_count>=30)R.push({w:3,t:H?`דירוג ${q.rating.toFixed(1)} מ-${q.rating_count} ביקורות (למקום שחיפשתם אין דירוג)`:`rated ${q.rating.toFixed(1)} from ${q.rating_count} reviews (the searched place has no rating)`});
+  const pq=priceIdx(q),pr=priceIdx(ref);if(pq!=null&&pr!=null&&pq<pr*.85)R.push({w:2,t:H?`זול בכ-${Math.round((1-pq/pr)*100)}%`:`about ${Math.round((1-pq/pr)*100)}% cheaper`});
+  const dq=dist(q,o),dr0=dist(ref,o);if(dq!=null&&dr0!=null&&dq<dr0-1)R.push({w:2,t:H?`${fmtKm(dq)} ממך, קרוב יותר ב-${fmtKm(dr0-dq)}`:`${fmtKm(dq)} from you, ${fmtKm(dr0-dq)} closer`});
+  if(openState(q)===true&&openState(ref)===false)R.push({w:2,t:H?'פתוח עכשיו (השני סגור)':'open now (the other is closed)'});
+  if(menuN(q)>=10&&menuN(ref)===0)R.push({w:1,t:H?'יש תפריט עם מחירים':'has a menu with prices'});
+  if(!R.length)continue;
+  const sc=gain+R.length*.01;if(!best||sc>best.sc)best={q,R,sc,dq}}
+ return best}
+function altHtml(ref,o){const b=altFor(ref,o);if(!b)return '';const q=b.q;const rs=b.R.sort((x,y)=>y.w-x.w).slice(0,3).map(r=>r.t);
+ if(b.dq!=null&&!rs.some(t0=>t0.includes(fmtKm(b.dq))))rs.push(he()?`${fmtKm(b.dq)} ממך`:`${fmtKm(b.dq)} from you`);
+ return `<div class="alt" data-goto="${q.id}"><div class="al">💡 ${he()?'חלופה קרובה':'Nearby alternative'}</div><div><b>${esc(pname(q))}</b> <span class="sm">· ${esc(sName(q.settlement))}</span></div><div class="sm">${rs.map(esc).join(' · ')}</div></div>`}
 // ---------- recommendation (only on request) ----------
-function comparables(p){const ts=TILES.filter(x=>x.g===(p.section==='food'?'food':p.section)&&x.f(p)&&!['dairy','meat','rest'].includes(x.id));
+function comparables(p){let ts=TILES.filter(x=>x.g===(p.section==='food'?'food':p.section)&&x.f(p)&&!['dairy','meat','rest'].includes(x.id));if(ts.length>1)ts=ts.filter(x=>!['home','clothes','malls'].includes(x.id));
  const use=ts.length?ts:TILES.filter(x=>x.f(p));
  return P.filter(q=>q.id!==p.id&&use.some(x=>x.f(q)))}
 function recHtml(p,inline){const o=origin();const H=he();const lines=[];
@@ -286,7 +342,7 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
  else v=H?'🙂 לפי הנתונים: ממוצע.':'🙂 By the data: average.';
  const alt=near.filter(q=>q.rating&&q.rating_count>=20&&radj(q)>radj(p)+.1).map(q=>({q,s:radj(q)-hav((o||p).lat,(o||p).lng,q.lat,q.lng)*.1})).sort((a,b)=>b.s-a.s)[0];
  let altS='';if(alt){const q=alt.q;const qm=menuPrices(q);altS=(H?`אם רוצים חלופה: ${q.name} ב${q.settlement} (דירוג ${q.rating.toFixed(1)} מ-${q.rating_count} ביקורות`:`If you want an alternative: ${pname(q)} in ${sName(q.settlement)} (rated ${q.rating.toFixed(1)} from ${q.rating_count} reviews`)+(o?`, ${fmtKm(hav(o.lat,o.lng,q.lat,q.lng))}`:'')+(qm.length?(H?`, מנות ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} ₪`:`, dishes ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} NIS`):'')+').'}
- return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}<div class="verdict">${esc(v)}</div>${altS?`<p>💡 ${esc(altS)}</p>`:''}<div class="disc">${t('disc')}</div>`}
+ return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${shortReco(p,o)}${sampleItems(p)}<div class="verdict">${esc(v)}</div>${altHtml(p,o)}<details class="more"><summary>${H?'הפירוט המלא':'Full details'}</summary>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${altS?`<p>💡 ${esc(altS)}</p>`:''}</details><div class="disc">${t('disc')}</div>`}
 function menuHtml(p){const m=p.menu;let h=`<h3>${t('menuTitle')} · ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>`;
  if(!m){return h+`<p class="note">${t('menuNone')}</p>`}
  const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;
@@ -301,7 +357,7 @@ function closeSheet(){$('sheet').classList.remove('open');$('sheetBg').classList
 // ---------- main render ----------
 function render(){document.documentElement.lang=lang;document.documentElement.dir=he()?'rtl':'ltr';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
- $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'מה קרוב בגוש? | Gush Near Me':'Gush Near Me | מה קרוב בגוש?';
+ $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'כל הגוש | Kol HaGush – אוכל, בגדים וחנויות בגוש עציון':'Kol HaGush | כל הגוש – Food, clothes & shops in Gush Etzion';
  locChip();
  $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
  const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';
@@ -343,5 +399,5 @@ if(sp.get('view'))st.view=sp.get('view');if(sp.get('tile'))st.tile=sp.get('tile'
 if(sp.get('q')){$('q').value=sp.get('q');doSearch()}else render();
 if(sp.get('menu'))openSheet(menuHtml(P.find(p=>p.id==sp.get('menu'))));
 if(sp.get('rec'))openSheet(`<div class="rec">${recHtml(P.find(p=>p.id==sp.get('rec')))}</div>`);
-window.__gush={parse,recHtml};
+window.__gush={parse,recHtml,origin,comparables,pscore,priceIdx,altFor,hav,P};
 })();
