@@ -391,7 +391,7 @@ function recoOf(p){const H=he();const k=verdictOf(p);const r=p.reco;let text,bas
  else{text=factReco(p);basis='facts'}
  return {k,label:VERD[k][H?'he':'en'],text,basis,r}}
 function recoBlock(p){const H=he();const x=recoOf(p);
- const src=x.basis==='reviews'?`${H?'מקור':'Source'}: ${esc(x.r.src||'')}${x.r.date?', '+esc(x.r.date):''}${x.r.url?` <a href="${esc(x.r.url)}" target="_blank" rel="noopener">↗</a>`:''}`:(H?'מחושב מדירוגי גוגל ומחירים אמיתיים שאספנו':'Computed from Google ratings and real prices we collected');
+ const src=x.basis==='reviews'?`${H?'מקור':'Source'}: ${esc((H?x.r.src_he:x.r.src_en)||'')}${x.r.date?', '+esc(x.r.date):''}${x.r.url?` <a href="${esc(x.r.url)}" target="_blank" rel="noopener">↗</a>`:''}`:(H?'מחושב מדירוגי גוגל ומחירים אמיתיים שאספנו':'Computed from Google ratings and real prices we collected');
  return `<div class="reco v-${x.k}" data-basis="${x.basis}"><div class="rv"><span class="vb">${x.label}</span><span class="rh">${H?'המלצה':'Recommendation'}</span></div><div class="rt">${esc(x.text)}</div><div class="rsrc">${src}</div></div>`}
 // top picks: ranked by rating, with a minimum review count
 function topPicks(list,max){const H=he();max=max||3;let pool=list.filter(p=>p.rating&&p.rating>=4.2);
