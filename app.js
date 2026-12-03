@@ -11,7 +11,7 @@ he:{title:'הכל בגוש',subtitle:'אוכל, בגדים וחנויות בגו
  tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
  locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
  welcomeH:'איפה אתם עכשיו? 👋',welcomeP:'נראה לכם מה הכי קרוב – אוכל, בגדים וחנויות בכל הגוש.',useGeo:'📍 השתמש במיקום שלי',orPick:'או בחרו יישוב:',
- cats:'מה מחפשים?',recFor:t=>`${t} קרוב אליך`,recWhy:'נבחר לפי: מרחק, דירוג גוגל ומספר ביקורות, ומה פתוח עכשיו',recWhyNoLoc:'נבחר לפי דירוג ומספר ביקורות (בחרו מיקום כדי לראות מה קרוב)',
+ cats:'מה מחפשים?',shopCats:'מה בחנויות?',allShops:'כל החנויות',all:'הכל',recFor:t=>`${t} קרוב אליך`,recWhy:'נבחר לפי: מרחק, דירוג גוגל ומספר ביקורות, ומה פתוח עכשיו',recWhyNoLoc:'נבחר לפי דירוג ומספר ביקורות (בחרו מיקום כדי לראות מה קרוב)',
  grp:{food:'אוכל',clothes:'בגדים ואופנה',shops:'חנויות'},places:n=>`${n} מקומות`,
  results:n=>`נמצאו ${n} מקומות`,sortedFrom:s=>` · ממוין לפי מרחק מ${s}`,
  openNow:'פתוח עכשיו',delivery:'🛵 יש משלוחים',deliv:'🛵 משלוחים',delivHow:'משלוחים',delivUnk:'משלוחים: לא ידוע',kosher:'עם כשרות',r4:'⭐ 4+',sortD:'הכי קרוב',sortR:'הכי מדורג',anyPrice:'💰 כל מחיר',onlyPriced:'רק עם מחירים',
@@ -34,7 +34,7 @@ en:{title:'All in Gush',subtitle:'Food, clothes & shops in Gush Etzion',search:'
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
  locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
  welcomeH:'Where are you now? 👋',welcomeP:'We\'ll show what\'s closest – food, clothes and shops across the Gush.',useGeo:'📍 Use my location',orPick:'or pick a town:',
- cats:'What are you looking for?',recFor:t=>`${t} near you`,recWhy:'Picked by distance, Google rating & review count, and what\'s open now',recWhyNoLoc:'Picked by rating & review count (choose a location to see what\'s near)',
+ cats:'What are you looking for?',shopCats:'Browse shops',allShops:'All shops',all:'All',recFor:t=>`${t} near you`,recWhy:'Picked by distance, Google rating & review count, and what\'s open now',recWhyNoLoc:'Picked by rating & review count (choose a location to see what\'s near)',
  grp:{food:'Food',clothes:'Clothes & fashion',shops:'Shops'},places:n=>`${n} places`,
  results:n=>`${n} places found`,sortedFrom:s=>` · sorted by distance from ${s}`,
  openNow:'Open now',delivery:'🛵 Delivery',deliv:'🛵 Delivery',delivHow:'Delivery',delivUnk:'Delivery: unknown',kosher:'Kosher cert.',r4:'⭐ 4+',sortD:'Closest',sortR:'Top rated',anyPrice:'💰 Any price',onlyPriced:'With prices only',
@@ -118,18 +118,14 @@ const TILES=[
  {id:'men',g:'clothes',e:'👔',he:'בגדי גברים',en:'Men\'s wear',f:p=>has(p,'בגדי גברים','חליפות')},
  {id:'kids',g:'clothes',e:'🧸',he:'בגדי ילדים',en:'Kids\' clothes',f:p=>has(p,'בגדי ילדים','תינוקות וילדים')},
  {id:'shoes',g:'clothes',e:'👟',he:'נעליים',en:'Shoes',f:p=>has(p,'נעליים')},
- {id:'elec',g:'shops',e:'📱',he:'חשמל וסלולר',en:'Electronics & phones',f:p=>has(p,'מוצרי חשמל','סלולר','תיקון מחשבים')},
+ {id:'elec',g:'shops',e:'📱',he:'חשמל וסלולר',en:'Electronics & phones',f:p=>has(p,'מוצרי חשמל','סלולר','תיקון מחשבים','תיקונים')},
  {id:'super',g:'shops',e:'🛒',he:'סופרמרקטים',en:'Supermarkets',f:p=>has(p,'סופרמרקט')},
- {id:'home',g:'shops',e:'🏠',he:'בית ומתנות',en:'Home & gifts',f:p=>has(p,'כלי בית','מתנות','בית וגן','כללי','ריהוט','פרחים')},
+ {id:'home',g:'shops',e:'🏠',he:'בית ומתנות',en:'Home, garden & gifts',f:p=>has(p,'כלי בית','מתנות','בית וגן','כללי','ריהוט','פרחים','יודאיקה','צעצועים')},
+ {id:'optics',g:'shops',e:'👓',he:'אופטיקה',en:'Optics',f:p=>has(p,'משקפיים')},
+ {id:'books',g:'shops',e:'📚',he:'ספרים ויצירה',en:'Books & crafts',f:p=>has(p,'ספרים וכלי כתיבה','יצירה ותחביבים')},
+ {id:'pharm',g:'shops',e:'💊',he:'פארם וטיפוח',en:'Pharmacy & beauty',f:p=>has(p,'פארם וטיפוח','מוצרי טבע ובריאות','מספרה')},
  {id:'malls',g:'shops',e:'🏬',he:'מרכזי קניות',en:'Shopping centers',f:p=>has(p,'מרכז קניות')},
- {id:'books',g:'shops',e:'📚',he:'ספרים וכלי כתיבה',en:'Books & stationery',f:p=>has(p,'ספרים וכלי כתיבה')},
- {id:'craft',g:'shops',e:'🎨',he:'יצירה ותחביבים',en:'Arts, crafts & hobbies',f:p=>has(p,'יצירה ותחביבים')},
- {id:'toys',g:'shops',e:'🧸',he:'צעצועים ומשחקים',en:'Toys & games',f:p=>has(p,'צעצועים')},
- {id:'judaica',g:'shops',e:'🕎',he:'יודאיקה',en:'Judaica',f:p=>has(p,'יודאיקה')},
- {id:'pharm',g:'shops',e:'💊',he:'פארם, אופטיקה וטבע',en:'Pharmacy, optics & health',f:p=>has(p,'פארם וטיפוח','משקפיים','מוצרי טבע ובריאות','מספרה')},
- {id:'build',g:'shops',e:'🔨',he:'חומרי בניין וכלי עבודה',en:'Building & tools',f:p=>has(p,'חומרי בניין')},
- {id:'drinks',g:'shops',e:'🍷',he:'משקאות ויין',en:'Drinks & wine',f:p=>has(p,'משקאות ואלכוהול')},
- {id:'pets',g:'shops',e:'🐾',he:'חיות מחמד',en:'Pets',f:p=>has(p,'חיות מחמד')}];
+ {id:'other',g:'shops',e:'📦',he:'שונות',en:'Other shops',f:p=>p.section==='shops'&&!has(p,'מוצרי חשמל','סלולר','תיקון מחשבים','תיקונים','סופרמרקט','כלי בית','מתנות','בית וגן','כללי','ריהוט','פרחים','יודאיקה','צעצועים','משקפיים','ספרים וכלי כתיבה','יצירה ותחביבים','פארם וטיפוח','מוצרי טבע ובריאות','מספרה','מרכז קניות')}];
 TILES.forEach(x=>x.n=P.filter(x.f).length);
 const TL=x=>he()?x.he:x.en;
 const tileById=id=>TILES.find(x=>x.id===id);
@@ -251,7 +247,10 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  if(pr){tileIds=pr.tiles}else if(st.tile){tileIds=[st.tile]}
  const sec=st.view==='home'||st.view==='search'?null:st.view;
  // sub-tiles chips for tabs
- if(!pr&&sec){const ts=TILES.filter(x=>x.g===sec&&x.n);h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${he()?'הכל':'All'}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
+ if(!pr&&sec){const ts=TILES.filter(x=>x.g===sec&&x.n);
+  if(sec==='shops'){const nAll=P.filter(p=>p.section==='shops').length;
+   h+=`<h2 class="sec">${t('shopCats')}</h2><div class="tiles shop-tiles"><button class="tile shops ${!st.tile?'on':''}" data-tile="" type="button"><span class="e">🛍️</span><div class="l">${t('all')}</div><div class="n">${t('places')(nAll)}</div></button>${ts.map(x=>`<button class="tile shops ${st.tile===x.id?'on':''}" data-tile="${x.id}" type="button"><span class="e">${x.e}</span><div class="l">${esc(TL(x))}</div><div class="n">${t('places')(x.n)}</div></button>`).join('')}</div><h2 class="sec">${st.tile?esc(TL(tileById(st.tile))):t('allShops')}</h2>`}
+  else h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${t('all')}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
  L=P.slice();
  if(pr&&pr.names.length&&!tileIds.length){L=pr.names.slice()}
  else{
