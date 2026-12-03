@@ -235,7 +235,7 @@ function card(x,opts={}){const p=x.p;
  const tel=p.phone?`<a class="a-call" href="tel:${esc(p.phone.replace(/[^\d+*]/g,''))}">${t('call')}</a>`:`<a class="a-dis">${t('noPhone')}</a>`;
  const menuBtn=p.section==='food'?`<button class="a-menu" data-menu="${p.id}" type="button">${t('menu')}</button>`:'';
  return `<article class="card" id="c${p.id}"><div class="r1"><div><h3 class="name">${esc(pname(p))}${alt?` <span class="tr">· ${esc(alt)}</span>`:''}</h3><div class="loc">${esc(sName(p.settlement))}${p.address&&!/°|^[A-Z0-9]{4}\+[A-Z0-9]{2,3}/.test(p.address)?' · '+esc(p.address):''}</div></div>${x.d!=null?`<div class="dist">${fmtKm(x.d)}</div>`:''}</div>
- <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${p.rating?shortReco(p,origin()):''}${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
+ <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${recoBlock(p)}${th?`<div class="line sm">${esc(hoursBrief(p))}</div>`:''}${hoursSrc(p)}${delivLine(p)}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
  <div class="acts">${tel}<a class="a-waze" target="_blank" rel="noopener" href="${esc(p.waze_url)}">${t('waze')}</a><a class="a-maps" target="_blank" rel="noopener" href="${esc(p.maps_url)}">${t('maps')}</a>${menuBtn}<button class="a-rec" data-rec="${p.id}" type="button">${t('rec')}</button></div></article>`}
 function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div class="nm">${esc(pname(p))}</div><div class="sm">${esc(sName(p.settlement))}${x.d!=null?' · '+fmtKm(x.d):''}</div>
  <div class="row">${p.rating?`<span class="tag"><span class="stars">★</span> ${p.rating.toFixed(1)} (${p.rating_count})</span>`:`<span class="tag unk">${t('noRating')}</span>`}${x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:''}${p.delivery&&p.delivery.status==='yes'?`<span class="tag deliv">${t('deliv')}</span>`:''}</div>
@@ -283,7 +283,7 @@ function sectionAccordion(o,items,titleKey){
     if(open){
       let L=P.filter(x.f).map(p=>({p,d:dist(p,o),open:openState(p)}));
       L.sort((a,b)=>o?(a.d-b.d):(radj(b.p)-radj(a.p)));
-      body=`<div class="acc-body">${L.length?L.map(z=>card(z)).join(''):`<div class="empty">${t('empty')}</div>`}</div>`;
+      body=`<div class="acc-body">${topPicks(L.map(z=>z.p))}${L.length?L.map(z=>card(z)).join(''):`<div class="empty">${t('empty')}</div>`}</div>`;
     }
     h+=`<div class="acc" id="acc-${x.id}"><button type="button" class="acc-h${open?' open':''}" data-acc="${x.id}" aria-expanded="${open?'true':'false'}"><span class="e">${x.e}</span><span class="acc-t"><span class="l">${esc(TL(x))}</span><span class="n">${t('places')(x.n)}</span></span><span class="chev" aria-hidden="true"></span></button>${body}</div>`;
   }
@@ -342,6 +342,7 @@ function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes
  notes.forEach(n=>h+=`<div class="note">${esc(n)}</div>`);
  if(pr&&pr.rec&&X.length&&!(pr.names.length===1&&!tileIds.length)){const best=X.slice(0,12).slice().sort((a,b)=>recScore(b.p,o)-recScore(a.p,o))[0];h+=`<div class="card rec" id="inlineRec">${recHtml(best.p,true)}</div>`}
  if(X.length&&(pr||st.tile)&&!(pr&&pr.rec&&!(pr.names.length===1&&!tileIds.length))){h+=altHtml(X[0].p,o)}
+ if(!pr&&sec&&X.length)h+=topPicks(X.map(z=>z.p));
  h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
  h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
  h+=`<footer>${installLinkHtml()}${versionBarHtml()}</footer>`;
@@ -360,6 +361,43 @@ function pscore(p,o){let s=radj(p);const pi=priceIdx(p);if(pi!=null)s+=Math.max(
 function openTxt(p){const u=openState(p)===true?openUntil(p):null;return u?(he()?`פתוח עד ${u}`:`open until ${u}`):(he()?'פתוח עכשיו':'open now')}
 function sampleItems(p){const mp=menuPrices(p);if(!mp.length)return '';const its=mp.slice(0,4);const src=p.menu&&p.menu.source?` <span class="sm">(${esc(p.menu.source)}${p.menu.date?', '+esc(p.menu.date):''})</span>`:'';
  return `<div class="sitems"><b>${he()?'מנות ומחירים':'Dishes & prices'}:</b> ${its.map(i=>`${esc(i.name)} <b>${i.price} ₪</b>`).join(' · ')}${src}</div>`}
+// ---------- per-card recommendation (reviews when we have them, otherwise honest facts) ----------
+const VERD={rec:{he:'✅ מומלץ',en:'✅ Recommended'},try:{he:'👍 שווה לנסות',en:'👍 Worth a try'},mixed:{he:'⚖️ ביקורות מעורבות',en:'⚖️ Mixed reviews'},few:{he:'🆕 מעט ביקורות',en:'🆕 Few reviews'},none:{he:'ℹ️ עדיין בלי ביקורות',en:'ℹ️ No reviews yet'}};
+function verdictOf(p){if(p.reco&&p.reco.verdict&&VERD[p.reco.verdict])return p.reco.verdict;
+ if(!p.rating)return 'none';const n=p.rating_count||0;if(n<10)return 'few';
+ if(p.rating>=4.5&&n>=30)return 'rec';if(p.rating>=4.0)return 'try';return 'mixed'}
+function valueNote(p){const H=he();const mp=menuPrices(p);if(!mp.length)return null;const pi=priceIdx(p);if(pi==null)return null;
+ const n=comparables(p).filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר'&&!q.menu.stale).length;
+ const pct=Math.round(Math.abs(1-pi)*100);
+ if(pi<.87)return {k:'low',t:H?`מחירים נמוכים בכ-${pct}% מהחציון של ${n} מקומות דומים שיש לנו מחירים שלהם`:`prices about ${pct}% below the median of ${n} similar places we have prices for`};
+ if(pi>1.15)return {k:'high',t:H?`מחירים גבוהים בכ-${pct}% מהחציון של ${n} מקומות דומים שיש לנו מחירים שלהם`:`prices about ${pct}% above the median of ${n} similar places we have prices for`};
+ return {k:'mid',t:H?`מחירים דומים לחציון של ${n} מקומות דומים שיש לנו מחירים שלהם`:`prices close to the median of ${n} similar places we have prices for`}}
+function factReco(p){const H=he();const out=[];const v=valueNote(p);
+ if(p.rating){const n=p.rating_count||0;const near=comparables(p).filter(q=>hav(p.lat,p.lng,q.lat,q.lng)<12&&q.rating&&q.rating_count>=5);const med=median(near.map(q=>q.rating));
+  let s=H?`דירוג ${p.rating.toFixed(1)} מ-${n} ביקורות בגוגל`:`Rated ${p.rating.toFixed(1)} from ${n} Google reviews`;
+  if(med!=null&&near.length>=3){const d=p.rating-med;s+=H?(d>=.2?`, מעל חציון האזור (${med.toFixed(1)})`:d<=-.2?`, מתחת לחציון האזור (${med.toFixed(1)})`:`, בסביבת חציון האזור (${med.toFixed(1)})`):(d>=.2?`, above the area median (${med.toFixed(1)})`:d<=-.2?`, below the area median (${med.toFixed(1)})`:`, near the area median (${med.toFixed(1)})`)}
+  if(n<10)s+=H?'. מעט ביקורות, אז הדירוג פחות אמין':'. Few reviews, so the rating is less reliable';
+  out.push(s)}
+ else out.push(H?'עדיין לא מצאנו ביקורות או דירוג בגוגל, ולכן לא נטען שהוא טוב או לא טוב':'We found no Google reviews or rating yet, so we do not claim it is good or bad');
+ if(v)out.push(v.t);
+ else if(p.price_level)out.push(H?(p.price_level<=1?'רמת מחיר בגוגל: זול':p.price_level===2?'רמת מחיר בגוגל: בינונית':'רמת מחיר בגוגל: יקר'):(p.price_level<=1?'Google price level: inexpensive':p.price_level===2?'Google price level: moderate':'Google price level: expensive'));
+ if(!p.rating){const f=[];if(p.kashrut&&p.kashrut.length)f.push((H?'כשרות: ':'Kashrut: ')+p.kashrut.slice(0,2).map(k=>H?k:(KASH_EN[k]||k)).join(', '));
+  if(p.delivery&&p.delivery.status==='yes')f.push(H?'יש משלוחים':'delivers');
+  if(p.menu&&p.menu.has_prices)f.push(H?'יש תפריט עם מחירים':'menu with prices');else if(p.price_examples&&p.price_examples.length)f.push(H?'יש מחירים לדוגמה':'example prices listed');
+  if(f.length)out.push((H?'מה שידוע: ':'What we know: ')+f.join(', '))}
+ return out.join(H?'. ':'. ')+'.'}
+function recoOf(p){const H=he();const k=verdictOf(p);const r=p.reco;let text,basis;
+ if(r&&(H?r.he:r.en)){text=H?r.he:r.en;const v=valueNote(p);if(v&&!/מחיר|price/i.test(text))text+=(H?' · ':' · ')+v.t;else if(v&&r.append_value)text+=' · '+v.t;basis='reviews'}
+ else{text=factReco(p);basis='facts'}
+ return {k,label:VERD[k][H?'he':'en'],text,basis,r}}
+function recoBlock(p){const H=he();const x=recoOf(p);
+ const src=x.basis==='reviews'?`${H?'מקור':'Source'}: ${esc(x.r.src||'')}${x.r.date?', '+esc(x.r.date):''}${x.r.url?` <a href="${esc(x.r.url)}" target="_blank" rel="noopener">↗</a>`:''}`:(H?'מחושב מדירוגי גוגל ומחירים אמיתיים שאספנו':'Computed from Google ratings and real prices we collected');
+ return `<div class="reco v-${x.k}" data-basis="${x.basis}"><div class="rv"><span class="vb">${x.label}</span><span class="rh">${H?'המלצה':'Recommendation'}</span></div><div class="rt">${esc(x.text)}</div><div class="rsrc">${src}</div></div>`}
+// top picks: ranked by rating, with a minimum review count
+function topPicks(list,max){const H=he();max=max||3;let pool=list.filter(p=>p.rating&&p.rating>=4.2);
+ let mn=20;let c=pool.filter(p=>p.rating_count>=20);if(c.length<2){mn=10;c=pool.filter(p=>p.rating_count>=10)}if(c.length<2)return '';
+ c.sort((a,b)=>b.rating-a.rating||b.rating_count-a.rating_count||radj(b)-radj(a));c=c.slice(0,max);
+ return `<div class="picks"><div class="pt">⭐ ${H?'המומלצים':'Top picks'} <span class="sm">${H?`לפי דירוג גוגל, לפחות ${mn} ביקורות`:`by Google rating, at least ${mn} reviews`}</span></div>${c.map(p=>`<button type="button" class="pick" data-pick="${p.id}"><span class="pn">${esc(pname(p))}</span><span class="ps">★ ${p.rating.toFixed(1)} (${p.rating_count}) · ${esc(sName(p.settlement))}</span></button>`).join('')}</div>`}
 // short recommendation: tags + one line, real data only
 function shortReco(p,o){const H=he(),tags=[];const comp=comparables(p).concat([p]);
  const nearby=comp.filter(q=>hav(p.lat,p.lng,q.lat,q.lng)<12);
@@ -374,7 +412,7 @@ function shortReco(p,o){const H=he(),tags=[];const comp=comparables(p).concat([p
  if(menuN(p)>=15)tags.push(H?'תפריט מלא':'Full menu');
  const bits=[];const pb=priceBrief(p);if(pb)bits.push(pb);const hb=hoursBrief(p);if(hb)bits.push(hb);
  if(p.rating&&p.rating_count<20)bits.push(H?`מעט ביקורות (${p.rating_count})`:`few reviews (${p.rating_count})`);
- if(!tags.length&&!p.rating)tags.push(H?'אין מספיק נתונים':'Not enough data');
+
  return `<div class="sreco"><div class="tags">${tags.map(x=>`<span class="tag rc">${esc(x)}</span>`).join('')}</div>${bits.length?`<div class="sm">${bits.map(esc).join(' · ')}</div>`:''}</div>`}
 // alternative nearby: only if genuinely better on data; reasons cite real data
 function altFor(ref,o){const H=he();const pool=comparables(ref).filter(q=>q.id!==ref.id&&hav(ref.lat,ref.lng,q.lat,q.lng)<10&&(!o||dist(q,o)<15));
@@ -423,7 +461,7 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
  const note=H?p.note_he:p.note_en;if(note)lines.push((H?'מה כתוב בביקורות/במקור: ':'What reviews/sources say: ')+note);
  const good=p.rating>=4.5&&p.rating_count>=30,ok=p.rating>=4.2;
  let v;
- if(!p.rating)v=H?'🤷 אין מספיק נתונים כדי להמליץ או לא להמליץ.':'🤷 Not enough data to recommend for or against.';
+ if(!p.rating)v=H?'ℹ️ עדיין אין ביקורות על המקום, ולכן לא נטען שהוא טוב או לא טוב. '+factReco(p):'ℹ️ No reviews yet, so we do not claim it is good or bad. '+factReco(p);
  else if(p.rating<4)v=H?'⚠️ לפי הנתונים: הדירוג נמוך יחסית, כדאי לשקול חלופה.':'⚠️ By the data: rating is relatively low; consider an alternative.';
  else if(good&&priceRel&&priceRel>1.15)v=H?'⚖️ מצד אחד מדורג גבוה מאוד, מצד שני יקר יותר ממקומות דומים. שווה אם המחיר פחות חשוב לך.':'⚖️ Very highly rated, but pricier than similar places. Worth it if price matters less to you.';
  else if(good)v=H?'✅ לפי הנתונים: שווה. דירוג גבוה עם הרבה ביקורות'+(priceRel&&priceRel<=1.15?' ומחיר סביר.':'.'):'✅ By the data: worth it. High rating with many reviews'+(priceRel&&priceRel<=1.15?' and a fair price.':'.');
@@ -431,7 +469,7 @@ function recHtml(p,inline){const o=origin();const H=he();const lines=[];
  else v=H?'🙂 לפי הנתונים: ממוצע.':'🙂 By the data: average.';
  const alt=near.filter(q=>q.rating&&q.rating_count>=20&&radj(q)>radj(p)+.1).map(q=>({q,s:radj(q)-hav((o||p).lat,(o||p).lng,q.lat,q.lng)*.1})).sort((a,b)=>b.s-a.s)[0];
  let altS='';if(alt){const q=alt.q;const qm=menuPrices(q);altS=(H?`אם רוצים חלופה: ${q.name} ב${q.settlement} (דירוג ${q.rating.toFixed(1)} מ-${q.rating_count} ביקורות`:`If you want an alternative: ${pname(q)} in ${sName(q.settlement)} (rated ${q.rating.toFixed(1)} from ${q.rating_count} reviews`)+(o?`, ${fmtKm(hav(o.lat,o.lng,q.lat,q.lng))}`:'')+(qm.length?(H?`, מנות ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} ₪`:`, dishes ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} NIS`):'')+').'}
- return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${shortReco(p,o)}${sampleItems(p)}<div class="verdict">${esc(v)}</div>${altHtml(p,o)}<details class="more"><summary>${H?'הפירוט המלא':'Full details'}</summary>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${altS?`<p>💡 ${esc(altS)}</p>`:''}</details><div class="disc">${t('disc')}</div>`}
+ return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${shortReco(p,o)}${sampleItems(p)}${recoBlock(p)}<div class="verdict">${esc(v)}</div>${altHtml(p,o)}<details class="more"><summary>${H?'הפירוט המלא':'Full details'}</summary>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}${altS?`<p>💡 ${esc(altS)}</p>`:''}</details><div class="disc">${t('disc')}</div>`}
 function menuHtml(p){const m=p.menu;let h=`<h3>${t('menuTitle')} · ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>`;
  if(!m){return h+`<p class="note">${t('menuNone')}</p>`}
  const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;if(m.stale)h+=`<div class="note">⚠️ ${esc(staleTxt(p))}</div>`;
@@ -460,7 +498,8 @@ function doSearch(){st.q=$('q').value;if(!st.q.trim()){go('home');return}st.pars
  const pr=st.parsed;if(pr.rec&&pr.names.length===1&&!pr.tiles.length)openSheet(recHtml(pr.names[0]))}
 function setSett(s){st.sett=s;st.me=null;localStorage.setItem('gushSett',s);localStorage.removeItem('gushMe');closeSheet();render()}
 function geo(){if(!navigator.geolocation)return alert(t('geoFail'));navigator.geolocation.getCurrentPosition(pos=>{st.me={lat:pos.coords.latitude,lng:pos.coords.longitude};localStorage.setItem('gushMe',JSON.stringify(st.me));closeSheet();render()},()=>alert(t('geoFail')),{timeout:10000})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-tile],[data-acc],[data-shopacc],[data-sett],[data-geo],[data-menu],[data-rec],[data-goto],[data-f]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-tile],[data-acc],[data-shopacc],[data-sett],[data-geo],[data-menu],[data-rec],[data-goto],[data-f],[data-pick]');if(!b)return;
+ if(b.dataset.pick){const c=document.getElementById('c'+b.dataset.pick);if(c){window.scrollTo({top:c.getBoundingClientRect().top+window.scrollY-8,behavior:'auto'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash')}return}
  if(b.dataset.tab){go(b.dataset.tab);return}
  if(b.dataset.acc!==undefined||b.dataset.shopacc!==undefined){const id=b.dataset.acc||b.dataset.shopacc;st.tile=st.tile===id?null:id;render();if(st.tile)revealAcc(st.tile);return}
  if(b.dataset.tile!==undefined){const x=tileById(b.dataset.tile);go(x?x.g:st.view,b.dataset.tile||null);return}
