@@ -1,0 +1,333 @@
+(function(){
+'use strict';
+const DATA=window.GUSH_DATA, P=DATA.places;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let lang=localStorage.getItem('gushLang')||'he';
+const he=()=>lang==='he';
+const T={
+he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
+ ph:'למשל: אני בנווה דניאל ורוצה שווארמה בין 50 ל-70 ש"ח',
+ tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
+ locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
+ welcomeH:'איפה אתם עכשיו? 👋',welcomeP:'נראה לכם מה הכי קרוב – אוכל, בגדים וחנויות בכל הגוש.',useGeo:'📍 השתמש במיקום שלי',orPick:'או בחרו יישוב:',
+ cats:'מה מחפשים?',recFor:t=>`${t} קרוב אליך`,recWhy:'נבחר לפי: מרחק, דירוג גוגל ומספר ביקורות, ומה פתוח עכשיו',recWhyNoLoc:'נבחר לפי דירוג ומספר ביקורות (בחרו מיקום כדי לראות מה קרוב)',
+ grp:{food:'אוכל',clothes:'בגדים ואופנה',shops:'חנויות'},places:n=>`${n} מקומות`,
+ results:n=>`נמצאו ${n} מקומות`,sortedFrom:s=>` · ממוין לפי מרחק מ${s}`,
+ openNow:'פתוח עכשיו',kosher:'עם כשרות',r4:'⭐ 4+',sortD:'הכי קרוב',sortR:'הכי מדורג',anyPrice:'💰 כל מחיר',onlyPriced:'רק עם מחירים',
+ km:'ק"מ',reviews:'ביקורות',noRating:'אין דירוג עדיין',isOpen:'פתוח עכשיו',isClosed:'סגור עכשיו',hoursUnk:'שעות לא ידועות',today:'היום',closedToday:'סגור היום',
+ call:'📞 חיוג',waze:'🚗 Waze',maps:'🗺️ מפה',menu:'📋 תפריט',rec:'💬 המלצה',noPhone:'אין טלפון',kashrut:'כשרות',
+ noMenu:'📋 תפריט עדיין לא זמין',dishesNoPrice:'📋 יש רשימת מנות, בלי מחירים',dishRange:(a,b)=>`💰 מנות ${a}–${b} ₪`,
+ priceEx:'💰 מחירים לדוגמה',src:'מקור',fromReviews:'📝',
+ understood:'הבנתי:',kw:{food:'אוכל',cat:'סוג',place:'איפה',from:'מאיפה',price:'מחיר',open:'פתוח עכשיו',occ:'אירוע / חגיגי',rec:'בקשת המלצה',name:'מקום'},
+ priceNote:(n,m)=>`💡 מציג רק מקומות שיש לנו מהם מחירי מנות אמיתיים (${n} מקומות). ${m} מקומות מתאימים עוד בלי מחירים – הם מוסתרים בסינון הזה.`,
+ targetNone:s=>`לא מצאנו מקום כזה ב${s}, אז מוצגים הכי קרובים בגוש.`,
+ fitY:'✓ מתאים לאירועים – לפי המקור',fitU:'? לא ידוע אם יש בגדי ערב – כדאי להתקשר ולשאול',fitN:'✗ כנראה לא לאירוע – לפי המקור',
+ empty:'לא מצאנו מקום שמתאים. נסו מילים אחרות או להסיר סינון.',
+ menuTitle:'תפריט',menuSrc:(s,d,v)=>`מקור: ${s}${v?` (${v})`:''} · נבדק ${d}. מחירים יכולים להשתנות – כדאי לוודא מול המקום.`,menuNone:'אין לנו עדיין תפריט עם מחירים למקום הזה. אם אתם יודעים מחירים – אפשר להוסיף אותם לקובץ המחירים.',
+ dishListNote:s=>`רשימת מנות (בלי מחירים) מ-${s}:`,
+ recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
+ geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 התקינו את האתר כאפליקציה במסך הבית',install:'התקנה',
+ footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
+en:{title:'Gush Near Me',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
+ ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
+ tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
+ locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
+ welcomeH:'Where are you now? 👋',welcomeP:'We\'ll show what\'s closest – food, clothes and shops across the Gush.',useGeo:'📍 Use my location',orPick:'or pick a town:',
+ cats:'What are you looking for?',recFor:t=>`${t} near you`,recWhy:'Picked by distance, Google rating & review count, and what\'s open now',recWhyNoLoc:'Picked by rating & review count (choose a location to see what\'s near)',
+ grp:{food:'Food',clothes:'Clothes & fashion',shops:'Shops'},places:n=>`${n} places`,
+ results:n=>`${n} places found`,sortedFrom:s=>` · sorted by distance from ${s}`,
+ openNow:'Open now',kosher:'Kosher cert.',r4:'⭐ 4+',sortD:'Closest',sortR:'Top rated',anyPrice:'💰 Any price',onlyPriced:'With prices only',
+ km:'km',reviews:'reviews',noRating:'No rating yet',isOpen:'Open now',isClosed:'Closed now',hoursUnk:'Hours unknown',today:'Today',closedToday:'Closed today',
+ call:'📞 Call',waze:'🚗 Waze',maps:'🗺️ Map',menu:'📋 Menu',rec:'💬 Opinion',noPhone:'No phone',kashrut:'Kashrut',
+ noMenu:'📋 Menu not available yet',dishesNoPrice:'📋 Dish list, no prices',dishRange:(a,b)=>`💰 Dishes ${a}–${b} NIS`,
+ priceEx:'💰 Example prices',src:'Source',fromReviews:'📝',
+ understood:'Understood:',kw:{food:'food',cat:'type',place:'where',from:'from',price:'price',open:'open now',occ:'event / formal',rec:'asking for advice',name:'place'},
+ priceNote:(n,m)=>`💡 Showing only places with real dish prices (${n}). ${m} more matching places have no prices yet and are hidden by this filter.`,
+ targetNone:s=>`No such place in ${s}, showing the closest in the Gush.`,
+ fitY:'✓ Suits events – per source',fitU:'? Unknown if they carry evening wear – call to ask',fitN:'✗ Probably not for an event – per source',
+ empty:'Nothing matched. Try other words or remove a filter.',
+ menuTitle:'Menu',menuSrc:(s,d,v)=>`Source: ${s}${v?` (${v})`:''} · checked ${d}. Prices may change – confirm with the place.`,menuNone:'We don\'t have a priced menu for this place yet. If you know prices, add them to the prices file.',
+ dishListNote:s=>`Dish list (no prices) from ${s}:`,
+ recTitle:'💬 Data-based opinion',disc:'This is an automatic opinion computed from real data (Google rating, review count, menu prices, distance). It is not personal taste and adds nothing beyond the sources.',
+ geoFail:'Could not get your location. Please pick a town.',installT:'📲 Install this site as an app on your home screen',install:'Install',
+ footer:'Version 2 (beta). Data from public sources: Israel.com, the places\' own ordering/menu sites, Google ratings (via Exa Places), TiyulMap, Dapei Zahav and kashrut listings. Price, rating and hours appear only when found in a source – missing = "unknown". Distances are straight-line.',updated:'Updated'}};
+const t=k=>T[lang][k];
+const SETT_EN={'נווה דניאל':'Neve Daniel','אפרת':'Efrat','אלעזר':'Elazar','אלון שבות':'Alon Shvut','כפר עציון':'Kfar Etzion','מגדל עוז':'Migdal Oz','בת עין':'Bat Ayin','הר גילה':'Har Gilo','תקוע':'Tekoa','ביתר עילית':'Beitar Illit','ראש צורים':'Rosh Tzurim','נוקדים':'Nokdim','כרמי צור':'Karmei Tzur','צומת הגוש':'Gush Etzion Junction'};
+const CAT_EN={'שווארמה':'Shawarma','פלאפל':'Falafel','פיצה':'Pizza','המבורגר':'Burgers','סושי ואסייתי':'Sushi & Asian','חומוס':'Hummus','בשרים וגריל':'Meat & grill','מאפייה':'Bakery','בית קפה':'Café','קינוחים וגלידה':'Desserts & ice cream','מקסיקני':'Mexican','מרקים':'Soups','מזון מהיר':'Fast food','מעדנייה/דלי':'Deli','מסעדת יקב':'Winery restaurant','דגים':'Fish','מסעדה':'Restaurant',
+ 'בגדים':'Clothes','אופנה':'Fashion','בגדי נשים':'Women\'s wear','בגדי גברים':'Men\'s wear','בגדי ילדים':'Kids\' wear','תינוקות וילדים':'Baby & kids','נעליים':'Shoes','חליפות':'Suits','שמלות כלה':'Bridal','שמלות לאירועים':'Event dresses','אירועים':'Events','אקססוריז':'Accessories','ציוד שטח':'Outdoor gear','יד שנייה':'Second-hand','גרביונים':'Tights',
+ 'סלולר':'Phones','תיקונים':'Repairs','מוצרי חשמל':'Appliances','תיקון מחשבים':'Computer repair','סופרמרקט':'Supermarket','מרכז קניות':'Shopping center','כלי בית':'Housewares','מתנות':'Gifts','בית וגן':'Home & garden','כללי':'General store','פארם וטיפוח':'Pharmacy & beauty','חיות מחמד':'Pets'};
+const KT_EN={'חלבי':'Dairy','בשרי':'Meat','פרווה':'Parve'};
+const KASH_EN={'רבנות גוש עציון':'Gush Etzion Rabbinate','רבנות גוש עציון מהדרין':'Gush Etzion Rabbinate Mehadrin','רבנות אפרת':'Efrat Rabbinate','בד"ץ העדה החרדית':'Badatz Edah HaCharedis','בד"ץ בית יוסף':'Badatz Beit Yosef','הרב לנדא (בני ברק)':'Rav Landau','בד"ץ חוג חתם סופר בני ברק':'Badatz Chug Chatam Sofer','הרב מחפוד':'Rav Machpud','רבנות ביתר עילית':'Beitar Illit Rabbinate','בד"ץ הרב רובין':'Badatz Rav Rubin','בד"ץ יורה דעה (הרב מחפוד)':'Badatz Yoreh Deah','צהר':'Tzohar','הרב אשר וייס':'Rav Asher Weiss'};
+const SORDER=['נווה דניאל','אפרת','אלעזר','אלון שבות','צומת הגוש','כפר עציון','מגדל עוז','ראש צורים','בת עין','ביתר עילית','הר גילה','תקוע','נוקדים','כרמי צור'];
+const has=(p,...c)=>c.some(x=>p.categories.includes(x));
+// ---------- tiles ----------
+const TILES=[
+ {id:'dairy',g:'food',e:'🧀',he:'אוכל חלבי',en:'Dairy food',f:p=>p.section==='food'&&p.kosher_type==='חלבי'},
+ {id:'meat',g:'food',e:'🍖',he:'אוכל בשרי',en:'Meat food',f:p=>p.section==='food'&&(p.kosher_type==='בשרי'||has(p,'בשרים וגריל','שווארמה','המבורגר'))},
+ {id:'pizza',g:'food',e:'🍕',he:'פיצה',en:'Pizza',f:p=>has(p,'פיצה')},
+ {id:'shawarma',g:'food',e:'🥙',he:'שווארמה ופלאפל',en:'Shawarma & falafel',f:p=>has(p,'שווארמה','פלאפל','חומוס')},
+ {id:'burger',g:'food',e:'🍔',he:'המבורגר',en:'Burgers',f:p=>has(p,'המבורגר')},
+ {id:'cafe',g:'food',e:'☕',he:'בתי קפה',en:'Cafés',f:p=>has(p,'בית קפה')},
+ {id:'bakery',g:'food',e:'🥐',he:'מאפיות',en:'Bakeries',f:p=>has(p,'מאפייה')},
+ {id:'sweets',g:'food',e:'🍦',he:'גלידה וקינוחים',en:'Ice cream & desserts',f:p=>has(p,'קינוחים וגלידה')},
+ {id:'sushi',g:'food',e:'🍣',he:'סושי ואסייתי',en:'Sushi & Asian',f:p=>has(p,'סושי ואסייתי')},
+ {id:'rest',g:'food',e:'🍽️',he:'מסעדות',en:'Restaurants',f:p=>has(p,'מסעדה','מסעדת יקב','דגים','מקסיקני','מעדנייה/דלי')},
+ {id:'clothes',g:'clothes',e:'👕',he:'בגדים',en:'Clothes',f:p=>p.section==='clothes'&&!(p.categories.length&&p.categories.every(c=>['נעליים','ציוד שטח'].includes(c)))},
+ {id:'events',g:'clothes',e:'👗',he:'בגדים לאירועים',en:'Event wear',f:p=>p.section==='clothes'&&p.festive===true},
+ {id:'women',g:'clothes',e:'👚',he:'בגדי נשים',en:'Women\'s wear',f:p=>has(p,'בגדי נשים')},
+ {id:'men',g:'clothes',e:'👔',he:'בגדי גברים',en:'Men\'s wear',f:p=>has(p,'בגדי גברים','חליפות')},
+ {id:'kids',g:'clothes',e:'🧸',he:'בגדי ילדים',en:'Kids\' clothes',f:p=>has(p,'בגדי ילדים','תינוקות וילדים')},
+ {id:'shoes',g:'clothes',e:'👟',he:'נעליים',en:'Shoes',f:p=>has(p,'נעליים')},
+ {id:'elec',g:'shops',e:'📱',he:'חשמל וסלולר',en:'Electronics & phones',f:p=>has(p,'מוצרי חשמל','סלולר','תיקון מחשבים')},
+ {id:'super',g:'shops',e:'🛒',he:'סופרמרקטים',en:'Supermarkets',f:p=>has(p,'סופרמרקט')},
+ {id:'home',g:'shops',e:'🏠',he:'בית ומתנות',en:'Home & gifts',f:p=>has(p,'כלי בית','מתנות','בית וגן','כללי','פארם וטיפוח')},
+ {id:'malls',g:'shops',e:'🏬',he:'מרכזי קניות',en:'Shopping centers',f:p=>has(p,'מרכז קניות')},
+ {id:'pets',g:'shops',e:'🐾',he:'חיות מחמד',en:'Pets',f:p=>has(p,'חיות מחמד')}];
+TILES.forEach(x=>x.n=P.filter(x.f).length);
+const TL=x=>he()?x.he:x.en;
+const tileById=id=>TILES.find(x=>x.id===id);
+// ---------- state ----------
+const st={view:'home',tile:null,q:'',parsed:null,open:false,kosher:false,minr:0,sort:'dist',price:'',me:null,sett:localStorage.getItem('gushSett')||''};
+try{const m=JSON.parse(localStorage.getItem('gushMe')||'null');if(m)st.me=m}catch(e){}
+// ---------- helpers ----------
+function hav(a,b,c,d){const R=6371,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return R*Math.hypot(x,y)}
+function nowIL(){const f=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Jerusalem',weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());const g=k=>f.find(x=>x.type===k).value;let h=+g('hour');if(h===24)h=0;return{d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(g('weekday')),m:h*60+(+g('minute'))}}
+const mins=s=>{const[a,b]=s.split(':');return +a*60+(+b)};
+function openState(p){if(!p.hours)return null;const n=nowIL();const today=p.hours[n.d]||[],yest=p.hours[(n.d+6)%7]||[];
+ for(const[a,b]of today){let A=mins(a),B=mins(b);if(B===0)B=1440;if(B<=A){if(n.m>=A)return true}else if(n.m>=A&&n.m<B)return true}
+ for(const[a,b]of yest){let A=mins(a),B=mins(b);if(B<A&&B!==0&&n.m<B)return true}return false}
+function todayHours(p){if(!p.hours)return null;const r=p.hours[nowIL().d]||[];if(!r.length)return t('closedToday');return r.map(([a,b])=>`${a}–${b==='24:00'?'00:00':b}`).join(', ')}
+const sName=s=>he()?s:(SETT_EN[s]||s);
+const cName=c=>he()?c:(CAT_EN[c]||c);
+function origin(){if(st.me)return st.me;if(st.sett&&DATA.settlements[st.sett])return DATA.settlements[st.sett];return null}
+function originLabel(){return st.me?t('myLoc'):st.sett?sName(st.sett):''}
+const dist=(p,o)=>o?hav(o.lat,o.lng,p.lat,p.lng):null;
+const radj=p=>p.rating?(p.rating*p.rating_count+4.2*8)/(p.rating_count+8):3.7;
+function stars(r){const f=Math.round(r);let s='';for(let i=1;i<=5;i++)s+=i<=f?'★':'☆';return s}
+const pname=p=>he()?p.name:(p.name_en||p.name);
+const fmtKm=d=>d==null?'':(d<1?d.toFixed(2):d.toFixed(1))+' '+t('km');
+const median=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};
+const menuPrices=p=>p.menu&&p.menu.has_prices?p.menu.items.filter(i=>i.price&&!i.extra):[];
+// ---------- parsing ----------
+const FOOD=[[/שו?וא?ר?מ|שאו?ר?מ|shawa?rma|shwarma/i,'shawarma'],[/פלאפל|falafel/i,'shawarma'],[/חומוס|hummus/i,'shawarma'],[/פיצ|pizz/i,'pizza'],[/בורגר|המבורג|burger/i,'burger'],[/סושי|אסייתי|סיני|sushi|asian|chinese/i,'sushi'],[/קפה|cafe|café|coffee/i,'cafe'],[/מאפי|מאפה|לחם|בייגל|עוגה|bakery|bagel|bread|cake/i,'bakery'],[/גליד|קינוח|וופל|ice ?cream|dessert|waffle/i,'sweets'],[/חלבי|dairy/i,'dairy'],[/בשרי|בשר|סטייק|גריל|על האש|\bmeat\b|steak|grill/i,'meat'],[/מסעד|restaurant/i,'rest']];
+const SHOP=[[/בגדי? ?ילדים|תינוק|kids'? ?cloth|baby/i,'kids'],[/נעל|shoe|sneaker/i,'shoes'],[/אייפון|טלפון|סלולר|פלאפון|מחשב|חשמל|מקרר|מכונת כביסה|תנור|טלוויזי|iphone|phone|mobile|electronic|fridge|washing|appliance|laptop|computer/i,'elec'],[/סופר|מכולת|supermarket|grocer/i,'super'],[/חיות|כלב|חתול|\bpets?\b|dog|cat food/i,'pets'],[/כלי בית|מתנ|gift|homeware/i,'home'],[/קניון|מרכז מסחרי|mall|shopping cent/i,'malls'],[/בגד|שמל|חולצ|חליפ|מכנס|חצאית|אופנ|ללבוש|clothes|clothing|dress|shirt|suit|fashion|skirt|wear/i,'clothes']];
+const OCC=/חתונ|אירוע|חגיג|ערב|בר ?מצו|בת ?מצו|אלגנט|שבת חתן|wedding|event|formal|party|festive|mitzvah|elegant|evening/i;
+const REC=/שווה|ממליץ|מומלץ|תמליץ|המלצ|כדאי|recommend|worth|should i|is it good/i;
+const PLACE_RX=[[/נו?וה ?דניאל|neve ?dani?y?el/i,'נווה דניאל'],[/אפרת|efrat/i,'אפרת'],[/אלעזר|el'?azar/i,'אלעזר'],[/אלון ?שבות|alon ?shv?u?t/i,'אלון שבות'],[/צומת|רמי ?לוי|קניון הרים|junction|rami ?levy|harim/i,'צומת הגוש'],[/כפר ?עציון|kfar ?etz?ion/i,'כפר עציון'],[/מגדל ?עוז|migdal ?oz/i,'מגדל עוז'],[/בת ?עין|bat ?ayin/i,'בת עין'],[/הר ?גילה|har ?gil+o/i,'הר גילה'],[/תקוע|teko?a/i,'תקוע'],[/ביתר|beitar|betar/i,'ביתר עילית'],[/ראש ?צורים|rosh ?tz?urim/i,'ראש צורים'],[/נוקדים|nokdim/i,'נוקדים'],[/כרמי ?צור|karmei ?tz?ur/i,'כרמי צור']];
+const norm=s=>s.toLowerCase().replace(/[׳'"`’\-–|()]/g,' ').replace(/\s+/g,' ').trim();
+function nameMatch(q){const nq=' '+norm(q)+' ';const out=[];
+ for(const p of P){for(const n of [p.name,p.name_en].filter(Boolean)){const parts=norm(n).split(' – ')[0];const core=norm(n.split(/[–(|-]/)[0]);
+  if(core.length>=3&&nq.includes(' '+core+' ')&&!PLACE_RX.some(([rx])=>rx.test(core)&&core.split(' ').length<=2)){out.push(p);break}}}
+ return out}
+function parse(q){const o={tiles:[],from:null,target:null,min:null,max:null,open:false,occ:false,rec:false,names:[],women:false,men:false};if(!q.trim())return o;
+ for(const[rx,id]of FOOD)if(rx.test(q)&&!o.tiles.includes(id))o.tiles.push(id);
+ for(const[rx,id]of SHOP)if(rx.test(q)&&!o.tiles.includes(id))o.tiles.push(id);
+ if(o.tiles.includes('meat')&&o.tiles.some(x=>['shawarma','burger'].includes(x)))o.tiles=o.tiles.filter(x=>x!=='meat');
+ if(OCC.test(q)&&!o.tiles.some(x=>tileById(x).g==='food'&&x!=='rest')){o.occ=true;const keep=o.tiles.filter(x=>['shoes','kids'].includes(x));o.tiles=keep.length?keep:['clothes']}
+ if(/נשים|אישה|לאשתי|women|woman|ladies/i.test(q))o.women=true;if(/גברים|לגבר|חליפה|\bmen\b|suit/i.test(q))o.men=true;
+ const hits=[];for(const[rx,s]of PLACE_RX){const m=q.match(rx);if(m)hits.push({s,i:m.index})}
+ hits.sort((a,b)=>a.i-b.i);
+ const fromRx=/(גר|גרה|גרים|אני|נמצא|נמצאת|מגיע|live|living|staying|from|i'?m|am)\s*(ב|מ|in|at)?\s*-?\s*$/i;
+ for(const h of hits){const before=q.slice(Math.max(0,h.i-14),h.i);if(fromRx.test(before)&&!o.from)h.from=true}
+ const fr=hits.find(h=>h.from),others=hits.filter(h=>!h.from);
+ if(fr){o.from=fr.s;o.fromExplicit=true}
+ if(others.length){if(fr||/איפה|where|in which|באיזה/i.test(q)&&hits.length>1)o.target=others[others.length-1].s;else if(!fr)o.from=others[0].s}
+ let m=q.match(/בין\s*(\d+)\s*(?:ל|עד|-|–|and|to)\s*-?\s*(\d+)/i)||q.match(/between\s*(\d+)\s*(?:and|to|-)\s*(\d+)/i)||q.match(/(\d+)\s*(?:-|–|עד|to)\s*(\d+)/i);
+ if(m){o.min=+m[1];o.max=+m[2]}else if(m=q.match(/(?:עד|מתחת ל-?|under|up to|below|max|less than)\s*(\d+)/i)){o.max=+m[1]}else if(m=q.match(/(\d+)\s*(?:ש"ח|שח|₪|שקל|nis|ils|shekel)/i)){o.max=+m[1]}
+ if(/פתוח|open now|\bopen\b/i.test(q))o.open=true;
+ if(REC.test(q))o.rec=true;
+ o.names=nameMatch(q);
+ return o}
+// ---------- ranking ----------
+function recScore(p,o){const d=dist(p,o),op=openState(p);let s=radj(p)*1.0;if(d!=null)s-=Math.min(d,25)*0.18;if(op===true)s+=.35;if(op===false)s-=.8;return s}
+// ---------- rendering ----------
+function tagsFor(p,x){const c=p.categories.slice(0,3).map(c=>`<span class="tag cat">${esc(cName(c))}</span>`).join('');
+ const kt=p.kosher_type?`<span class="tag">${he()?p.kosher_type:KT_EN[p.kosher_type]}</span>`:'';
+ const os=x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:`<span class="tag unk">${t('hoursUnk')}</span>`;
+ return c+kt+os}
+function ratingHtml(p){return p.rating?`<span class="stars">${stars(p.rating)}</span> <b>${p.rating.toFixed(1)}</b> <span class="sm">(${p.rating_count} ${t('reviews')} · ${esc(p.rating_source.replace(' (via Exa Places)',''))})</span>`:`<span class="sm">${t('noRating')}</span>`}
+function priceLine(p,x){
+ if(p.section==='food'){
+  const mp=menuPrices(p);
+  if(mp.length){const a=Math.min(...mp.map(i=>i.price)),b=Math.max(...mp.map(i=>i.price));
+   let hits='';if(x.hits&&x.hits.length)hits=`<div class="prices">${x.hits.slice(0,4).map(i=>`<div class="p"><span>${esc(i.name)}</span><b class="hit">${i.price} ₪</b></div>`).join('')}</div>`;
+   return `<div class="line">${t('dishRange')(a,b)} <span class="sm">· ${t('src')}: ${esc(p.menu.via||p.menu.source)}</span></div>${hits}`}
+  if(p.menu)return `<div class="line sm">${t('dishesNoPrice')}</div>`;
+  return `<div class="line sm">${t('noMenu')}</div>`}
+ if(p.price_examples&&p.price_examples.length)return `<div class="prices"><div class="sm">${t('priceEx')}</div>${p.price_examples.slice(0,3).map(e=>`<div class="p"><span>${esc(he()?e.item_he:e.item_en)}</span><b>${esc(e.price)}</b></div><div class="sm">${t('src')}: ${esc(e.source)}</div>`).join('')}</div>`;
+ return ''}
+function fitHtml(p){if(p.section!=='clothes')return '';return p.festive===true?`<div class="fit y">${t('fitY')}</div>`:p.festive===false?`<div class="fit n">${t('fitN')}</div>`:`<div class="fit u">${t('fitU')}</div>`}
+function card(x,opts={}){const p=x.p;
+ const alt=he()?(p.name_en&&!p.name.includes(p.name_en)?p.name_en:''):(p.name_en&&p.name_en!==p.name?p.name:'');
+ const note=he()?p.note_he:p.note_en;
+ const kash=p.kashrut&&p.kashrut.length?`<div class="line sm">✡ ${t('kashrut')}: ${p.kashrut.map(k=>esc(he()?k:(KASH_EN[k]||k))).join(', ')}</div>`:'';
+ const th=todayHours(p);
+ const tel=p.phone?`<a class="a-call" href="tel:${esc(p.phone.replace(/[^\d+*]/g,''))}">${t('call')}</a>`:`<a class="a-dis">${t('noPhone')}</a>`;
+ const menuBtn=p.section==='food'?`<button class="a-menu" data-menu="${p.id}" type="button">${t('menu')}</button>`:'';
+ return `<article class="card" id="c${p.id}"><div class="r1"><div><h3 class="name">${esc(pname(p))}${alt?` <span class="tr">· ${esc(alt)}</span>`:''}</h3><div class="loc">${esc(sName(p.settlement))}${p.address&&!/°|^[A-Z0-9]{4}\+[A-Z0-9]{2,3}/.test(p.address)?' · '+esc(p.address):''}</div></div>${x.d!=null?`<div class="dist">${fmtKm(x.d)}</div>`:''}</div>
+ <div class="tags">${tagsFor(p,x)}</div>${opts.occ?fitHtml(p):''}<div>${ratingHtml(p)}</div>${th?`<div class="line sm">🕒 ${t('today')}: ${esc(th)}</div>`:''}${kash}${priceLine(p,x)}${note?`<div class="line sm">${t('fromReviews')} ${esc(note)}</div>`:''}
+ <div class="acts">${tel}<a class="a-waze" target="_blank" rel="noopener" href="${esc(p.waze_url)}">${t('waze')}</a><a class="a-maps" target="_blank" rel="noopener" href="${esc(p.maps_url)}">${t('maps')}</a>${menuBtn}<button class="a-rec" data-rec="${p.id}" type="button">${t('rec')}</button></div></article>`}
+function mini(x){const p=x.p;return `<div class="mini" data-goto="${p.id}"><div class="nm">${esc(pname(p))}</div><div class="sm">${esc(sName(p.settlement))}${x.d!=null?' · '+fmtKm(x.d):''}</div>
+ <div class="row">${p.rating?`<span class="tag"><span class="stars">★</span> ${p.rating.toFixed(1)} (${p.rating_count})</span>`:`<span class="tag unk">${t('noRating')}</span>`}${x.open===true?`<span class="tag open">● ${t('isOpen')}</span>`:x.open===false?`<span class="tag closed">● ${t('isClosed')}</span>`:''}</div>
+ ${menuPrices(p).length?`<div class="why">${t('dishRange')(Math.min(...menuPrices(p).map(i=>i.price)),Math.max(...menuPrices(p).map(i=>i.price)))}</div>`:''}</div>`}
+function locChip(){const l=originLabel();$('locChip').innerHTML=l?`${t('locIs')} <b>${esc(l)}</b><span class="chg">${t('change')}</span>`:`${t('locNone')}<span class="chg">${t('change')}</span>`}
+function homeView(){const o=origin();let h='';
+ if(!o){h+=`<div class="welcome"><div style="font-size:2.4rem">🗺️</div><h3>${t('welcomeH')}</h3><p>${t('welcomeP')}</p><button class="bigbtn" data-geo="1" type="button">${t('useGeo')}</button><div class="sub" style="margin-top:12px">${t('orPick')}</div><div class="setts">${SORDER.map(s=>`<button class="chip" data-sett="${s}" type="button">${esc(sName(s))}</button>`).join('')}</div></div>`}
+ h+=`<div class="install" id="install"><span>${t('installT')}</span><button type="button" id="installBtn">${t('install')}</button></div>`;
+ h+=`<h2 class="sec">${t('cats')}</h2>`;
+ for(const g of ['food','clothes','shops']){const ts=TILES.filter(x=>x.g===g&&x.n);if(!ts.length)continue;
+  h+=`<div class="grpTitle">${t('grp')[g]}</div><div class="tiles">${ts.map(x=>`<button class="tile ${g}" data-tile="${x.id}" type="button"><span class="e">${x.e}</span><div class="l">${esc(TL(x))}</div><div class="n">${t('places')(x.n)}</div></button>`).join('')}</div>`}
+ for(const id of ['dairy','meat','pizza','shawarma','cafe','clothes','elec','super']){const x=tileById(id);if(!x||!x.n)continue;
+  let L=P.filter(x.f).map(p=>({p,d:dist(p,o),open:openState(p)})).filter(z=>z.d==null||z.d<20);
+  L.sort((a,b)=>recScore(b.p,o)-recScore(a.p,o));L=L.slice(0,6);if(!L.length)continue;
+  h+=`<h2 class="sec">${x.e} ${esc(t('recFor')(TL(x)))}</h2><div class="sub">${o?t('recWhy'):t('recWhyNoLoc')}</div><div class="hscroll">${L.map(mini).join('')}</div>`}
+ h+=`<footer>${t('footer')} ${t('updated')}: ${DATA.generated} · ${P.length}</footer>`;
+ return h}
+function filtersBar(food){return `<div class="filters">
+ <button class="chip ${st.open?'on':'ghost'}" data-f="open" type="button">${t('openNow')}</button>
+ <button class="chip ${st.minr?'on':'ghost'}" data-f="minr" type="button">${t('r4')}</button>
+ ${food?`<button class="chip ${st.kosher?'on':'ghost'}" data-f="kosher" type="button">${t('kosher')}</button>
+ <select id="fprice"><option value="">${t('anyPrice')}</option>${['0-30','30-50','50-70','70-100','100-999'].map(r=>`<option value="${r}" ${st.price===r?'selected':''}>${r==='100-999'?'100+':r} ₪</option>`).join('')}</select>`:''}
+ <select id="fsort"><option value="dist" ${st.sort==='dist'?'selected':''}>↕ ${t('sortD')}</option><option value="rating" ${st.sort==='rating'?'selected':''}>↕ ${t('sortR')}</option></select></div>`}
+function listView(){const o=origin();const pr=st.parsed;let h='';let L;let notes=[];let tileIds=[];
+ if(pr){tileIds=pr.tiles}else if(st.tile){tileIds=[st.tile]}
+ const sec=st.view==='home'||st.view==='search'?null:st.view;
+ // sub-tiles chips for tabs
+ if(!pr&&sec){const ts=TILES.filter(x=>x.g===sec&&x.n);h+=`<div class="filters">${[`<button class="chip ${!st.tile?'on':'ghost'}" data-tile="" type="button">${he()?'הכל':'All'}</button>`].concat(ts.map(x=>`<button class="chip ${st.tile===x.id?'on':'ghost'}" data-tile="${x.id}" type="button">${x.e} ${esc(TL(x))}</button>`)).join('')}</div>`}
+ L=P.slice();
+ if(pr&&pr.names.length&&!tileIds.length){L=pr.names.slice()}
+ else{
+  if(sec&&!pr)L=L.filter(p=>p.section===sec);
+  if(tileIds.length){const fs=tileIds.map(tileById).filter(Boolean);
+   // food tiles AND within food (e.g. dairy+pizza) ; shop tiles OR
+   const foodT=fs.filter(x=>x.g==='food'),shopT=fs.filter(x=>x.g!=='food');
+   L=L.filter(p=>(foodT.length&&foodT.every(x=>x.f(p)))||(shopT.length&&shopT.some(x=>x.f(p))));
+   if(!L.length&&foodT.length>1)L=P.filter(p=>foodT.some(x=>x.f(p)))}
+  else if(pr&&st.q.trim()){const w=norm(st.q).split(' ').filter(s=>s.length>2);L=L.filter(p=>w.some(x=>norm(p.name+' '+(p.name_en||'')+' '+p.categories.join(' ')+' '+(p.note_he||'')+' '+(p.note_en||'')).includes(x)))}
+ }
+ if(pr&&pr.target){const inT=L.filter(p=>p.settlement===pr.target);if(inT.length)L=inT;else notes.push(t('targetNone')(sName(pr.target)))}
+ let X=L.map(p=>({p,d:dist(p,o),open:openState(p)}));
+ if(st.open||(pr&&pr.open))X=X.filter(x=>x.open===true);
+ if(st.minr)X=X.filter(x=>x.p.rating>=4);
+ if(st.kosher)X=X.filter(x=>x.p.kashrut&&x.p.kashrut.length);
+ let mn=pr&&pr.min,mx=pr&&pr.max;if(st.price){const[a,b]=st.price.split('-');mn=+a;mx=+b}
+ if(mn!=null||mx!=null){const lo=mn||0,hi=mx||1e9;const before=X.filter(x=>x.p.section==='food');
+  X=X.map(x=>({...x,hits:menuPrices(x.p).filter(i=>i.price>=lo&&i.price<=hi)})).filter(x=>x.p.section!=='food'||x.hits.length);
+  const priced=X.filter(x=>x.p.section==='food').length;notes.push(t('priceNote')(priced,before.filter(x=>!menuPrices(x.p).length).length))}
+ const occ=pr&&pr.occ;
+ const fs=x=>x.p.festive===true?0:x.p.festive===false?2:1;
+ const gscore=x=>pr&&(pr.women&&has(x.p,'בגדי נשים','שמלות לאירועים','שמלות כלה')||pr.men&&has(x.p,'בגדי גברים','חליפות'))?0:1;
+ const qw=pr&&st.q?norm(st.q).split(' ').filter(w=>w.length>=3):[];X.forEach(x=>{x.pm=(x.p.price_examples||[]).some(e=>qw.some(w=>norm(e.item_he+' '+e.item_en).includes(w)))?0:1});
+ X.sort((a,b)=>(a.pm-b.pm)||(occ?fs(a)-fs(b)||gscore(a)-gscore(b):0)||(st.sort==='rating'?radj(b.p)-radj(a.p):(o?a.d-b.d:radj(b.p)-radj(a.p))));
+ // understood
+ if(pr){const k=[];const kw=t('kw');
+  if(pr.names.length&&!tileIds.length)k.push(`${kw.name}: <span class="k">${pr.names.slice(0,2).map(p=>esc(pname(p))).join(', ')}</span>`);
+  if(tileIds.length)k.push(`${kw.cat}: ${tileIds.map(id=>`<span class="k">${tileById(id).e} ${esc(TL(tileById(id)))}</span>`).join('')}`);
+  if(pr.occ)k.push(`<span class="k">🎉 ${kw.occ}</span>`);
+  if(pr.from)k.push(`${pr.fromExplicit?kw.from:kw.place}: <span class="k">${esc(sName(pr.from))}</span>`);
+  if(pr.target)k.push(`${kw.place}: <span class="k">${esc(sName(pr.target))}</span>`);
+  if(pr.min||pr.max)k.push(`${kw.price}: <span class="k"><bdi dir="ltr">${pr.min?pr.min+'–':''}${pr.max||''} ₪</bdi></span>`);
+  if(pr.open)k.push(`<span class="k">${kw.open}</span>`);
+  if(pr.rec)k.push(`<span class="k">💬 ${kw.rec}</span>`);
+  if(k.length)h+=`<div class="understood">${t('understood')} ${k.join(' · ')}</div>`}
+ h+=filtersBar(sec?sec==='food':(!tileIds.length||tileIds.some(id=>tileById(id).g==='food')));
+ notes.forEach(n=>h+=`<div class="note">${esc(n)}</div>`);
+ if(pr&&pr.rec&&X.length&&!(pr.names.length===1&&!tileIds.length)){const best=X.slice(0,12).slice().sort((a,b)=>recScore(b.p,o)-recScore(a.p,o))[0];h+=`<div class="card rec" id="inlineRec">${recHtml(best.p,true)}</div>`}
+ h+=`<div class="count">${t('results')(X.length)}${o?t('sortedFrom')(originLabel()):''}</div>`;
+ h+=X.length?X.slice(0,60).map(x=>card(x,{occ})).join(''):`<div class="empty">${t('empty')}</div>`;
+ return h}
+// ---------- recommendation (only on request) ----------
+function comparables(p){const ts=TILES.filter(x=>x.g===(p.section==='food'?'food':p.section)&&x.f(p)&&!['dairy','meat','rest'].includes(x.id));
+ const use=ts.length?ts:TILES.filter(x=>x.f(p));
+ return P.filter(q=>q.id!==p.id&&use.some(x=>x.f(q)))}
+function recHtml(p,inline){const o=origin();const H=he();const lines=[];
+ const comp=comparables(p);const near=comp.filter(q=>hav(p.lat,p.lng,q.lat,q.lng)<12);
+ const rated=near.filter(q=>q.rating&&q.rating_count>=5);const medR=median(rated.map(q=>q.rating));
+ if(p.rating){let s=H?`דירוג ${p.rating.toFixed(1)} מתוך 5, לפי ${p.rating_count} ביקורות בגוגל`:`Rated ${p.rating.toFixed(1)}/5 from ${p.rating_count} Google reviews`;
+  if(medR!=null){const d=p.rating-medR;s+=H?(d>=.2?`, גבוה מהחציון (${medR.toFixed(1)}) של ${rated.length} מקומות דומים באזור.`:d<=-.2?`, נמוך מהחציון (${medR.toFixed(1)}) של ${rated.length} מקומות דומים באזור.`:`, בערך כמו החציון (${medR.toFixed(1)}) של מקומות דומים באזור.`):(d>=.2?`, above the median (${medR.toFixed(1)}) of ${rated.length} similar places nearby.`:d<=-.2?`, below the median (${medR.toFixed(1)}) of ${rated.length} similar places nearby.`:`, about the median (${medR.toFixed(1)}) of similar places nearby.`)}else s+='.';
+  if(p.rating_count<20)s+=H?' שימו לב: מעט ביקורות, אז הדירוג פחות אמין.':' Note: few reviews, so the rating is less reliable.';
+  lines.push(s)}else lines.push(H?'אין לנו דירוג למקום הזה, אז קשה להעריך איכות.':'We have no rating for this place, so quality is hard to judge.');
+ let priceRel=null;
+ const mp=menuPrices(p);
+ if(mp.length){const m=median(mp.map(i=>i.price));const pc=comp.filter(q=>menuPrices(q).length&&q.menu.via!=='מחיר רשת מסניף אחר');
+  let s=H?`מחירי מנות לפי התפריט: ${Math.min(...mp.map(i=>i.price))}–${Math.max(...mp.map(i=>i.price))} ₪ (מחיר אמצעי ${m} ₪).`:`Menu prices: ${Math.min(...mp.map(i=>i.price))}–${Math.max(...mp.map(i=>i.price))} NIS (middle price ${m} NIS).`;
+  if(pc.length){const cm=median(pc.map(q=>median(menuPrices(q).map(i=>i.price))));priceRel=m/cm;
+   const names=pc.slice(0,3).map(q=>pname(q)).join(', ');
+   s+=H?(priceRel>1.15?` זה יקר בערך ב-${Math.round((priceRel-1)*100)}% מהמקומות הדומים שיש לנו מחירים שלהם (${names}).`:priceRel<.87?` זה זול בערך ב-${Math.round((1-priceRel)*100)}% מהמקומות הדומים שיש לנו מחירים שלהם (${names}).`:` המחירים דומים למקומות הדומים שיש לנו מחירים שלהם (${names}).`)
+     :(priceRel>1.15?` About ${Math.round((priceRel-1)*100)}% pricier than similar places we have prices for (${names}).`:priceRel<.87?` About ${Math.round((1-priceRel)*100)}% cheaper than similar places we have prices for (${names}).`:` Similar to comparable places we have prices for (${names}).`)}
+  else s+=H?' אין לנו מחירים של מקומות דומים להשוואה.':' We have no comparable prices to compare with.';
+  if(p.menu.via==='מחיר רשת מסניף אחר')s+=H?' (המחירים מסניף אחר של הרשת.)':' (Prices are from another branch of the chain.)';
+  lines.push(s)}
+ else if(p.price_examples&&p.price_examples.length)lines.push((H?'מחירים שמצאנו: ':'Prices we found: ')+p.price_examples.map(e=>`${H?e.item_he:e.item_en} ${e.price}`).join(' · '));
+ else lines.push(H?'אין לנו מחירים מהמקום הזה.':'We have no prices from this place.');
+ const note=H?p.note_he:p.note_en;if(note)lines.push((H?'מה כתוב בביקורות/במקור: ':'What reviews/sources say: ')+note);
+ const good=p.rating>=4.5&&p.rating_count>=30,ok=p.rating>=4.2;
+ let v;
+ if(!p.rating)v=H?'🤷 אין מספיק נתונים כדי להמליץ או לא להמליץ.':'🤷 Not enough data to recommend for or against.';
+ else if(p.rating<4)v=H?'⚠️ לפי הנתונים: הדירוג נמוך יחסית, כדאי לשקול חלופה.':'⚠️ By the data: rating is relatively low; consider an alternative.';
+ else if(good&&priceRel&&priceRel>1.15)v=H?'⚖️ מצד אחד מדורג גבוה מאוד, מצד שני יקר יותר ממקומות דומים. שווה אם המחיר פחות חשוב לך.':'⚖️ Very highly rated, but pricier than similar places. Worth it if price matters less to you.';
+ else if(good)v=H?'✅ לפי הנתונים: שווה. דירוג גבוה עם הרבה ביקורות'+(priceRel&&priceRel<=1.15?' ומחיר סביר.':'.'):'✅ By the data: worth it. High rating with many reviews'+(priceRel&&priceRel<=1.15?' and a fair price.':'.');
+ else if(ok)v=H?'👍 לפי הנתונים: בחירה סבירה.':'👍 By the data: a reasonable choice.';
+ else v=H?'🙂 לפי הנתונים: ממוצע.':'🙂 By the data: average.';
+ const alt=near.filter(q=>q.rating&&q.rating_count>=20&&radj(q)>radj(p)+.1).map(q=>({q,s:radj(q)-hav((o||p).lat,(o||p).lng,q.lat,q.lng)*.1})).sort((a,b)=>b.s-a.s)[0];
+ let altS='';if(alt){const q=alt.q;const qm=menuPrices(q);altS=(H?`אם רוצים חלופה: ${q.name} ב${q.settlement} (דירוג ${q.rating.toFixed(1)} מ-${q.rating_count} ביקורות`:`If you want an alternative: ${pname(q)} in ${sName(q.settlement)} (rated ${q.rating.toFixed(1)} from ${q.rating_count} reviews`)+(o?`, ${fmtKm(hav(o.lat,o.lng,q.lat,q.lng))}`:'')+(qm.length?(H?`, מנות ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} ₪`:`, dishes ${Math.min(...qm.map(i=>i.price))}–${Math.max(...qm.map(i=>i.price))} NIS`):'')+').'}
+ return `<h3>${t('recTitle')}: ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>${lines.map(l=>`<p>${esc(l)}</p>`).join('')}<div class="verdict">${esc(v)}</div>${altS?`<p>💡 ${esc(altS)}</p>`:''}<div class="disc">${t('disc')}</div>`}
+function menuHtml(p){const m=p.menu;let h=`<h3>${t('menuTitle')} · ${esc(pname(p))}</h3><div class="sm">${esc(sName(p.settlement))}</div>`;
+ if(!m){return h+`<p class="note">${t('menuNone')}</p>`}
+ const lo=st.parsed&&st.parsed.min||0,hi=st.parsed&&st.parsed.max||0;
+ const by={};for(const i of m.items){(by[i.cat||'']=by[i.cat||'']||[]).push(i)}
+ for(const[c,its]of Object.entries(by)){if(c)h+=`<div class="mcat">${esc(c)}</div>`;
+  h+=its.map(i=>{const hit=hi&&i.price>=lo&&i.price<=hi;return `<div class="mi"><div>${esc(i.name)}${i.desc?`<div class="d">${esc(i.desc)}</div>`:''}</div><b class="${hit?'hit':''}">${i.price!=null?i.price+' ₪':(he()?'מחיר לא פורסם':'price n/a')}</b></div>`}).join('')}
+ if(m.dish_list&&m.dish_list.length)h+=`<div class="mcat">${esc(t('dishListNote')(m.dish_list_source))}</div><div class="sm">${m.dish_list.map(i=>esc(i.name.split(':')[0])).join(' · ')}</div>`;
+ h+=`<div class="src">${esc(t('menuSrc')(m.source,m.date,m.via))}${m.url?` <a href="${esc(m.url)}" target="_blank" rel="noopener">↗</a>`:''}</div>`;
+ return h}
+function openSheet(html){$('sheetBody').innerHTML=html;$('sheet').classList.add('open');$('sheetBg').classList.add('open');$('sheet').scrollTop=0}
+function closeSheet(){$('sheet').classList.remove('open');$('sheetBg').classList.remove('open')}
+// ---------- main render ----------
+function render(){document.documentElement.lang=lang;document.documentElement.dir=he()?'rtl':'ltr';
+ document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+ $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'מה קרוב בגוש? | Gush Near Me':'Gush Near Me | מה קרוב בגוש?';
+ locChip();
+ $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
+ const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';
+ v.innerHTML=(st.view==='home'&&!st.tile)?homeView():listView();
+ if(deferredPrompt&&$('install'))$('install').classList.add('show');
+}
+function go(view,tile){st.view=view;st.tile=tile||null;st.parsed=null;st.q='';$('q').value='';st.price='';render();window.scrollTo({top:0,behavior:'smooth'})}
+function doSearch(){st.q=$('q').value;if(!st.q.trim()){go('home');return}st.parsed=parse(st.q);st.tile=null;st.price='';
+ if(st.parsed.from&&!st.me){st.sett=st.parsed.from;localStorage.setItem('gushSett',st.sett)}
+ st.view='search';render();window.scrollTo({top:0,behavior:'smooth'});
+ const pr=st.parsed;if(pr.rec&&pr.names.length===1&&!pr.tiles.length)openSheet(recHtml(pr.names[0]))}
+function setSett(s){st.sett=s;st.me=null;localStorage.setItem('gushSett',s);localStorage.removeItem('gushMe');closeSheet();render()}
+function geo(){if(!navigator.geolocation)return alert(t('geoFail'));navigator.geolocation.getCurrentPosition(pos=>{st.me={lat:pos.coords.latitude,lng:pos.coords.longitude};localStorage.setItem('gushMe',JSON.stringify(st.me));closeSheet();render()},()=>alert(t('geoFail')),{timeout:10000})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-tile],[data-sett],[data-geo],[data-menu],[data-rec],[data-goto],[data-f]');if(!b)return;
+ if(b.dataset.tab){go(b.dataset.tab);return}
+ if(b.dataset.tile!==undefined){const x=tileById(b.dataset.tile);go(x?x.g:st.view,b.dataset.tile||null);return}
+ if(b.dataset.sett){setSett(b.dataset.sett);return}
+ if(b.dataset.geo){geo();return}
+ if(b.dataset.menu){openSheet(menuHtml(P.find(p=>p.id==b.dataset.menu)));return}
+ if(b.dataset.rec){openSheet(`<div class="rec">${recHtml(P.find(p=>p.id==b.dataset.rec))}</div>`);return}
+ if(b.dataset.goto){const p=P.find(p=>p.id==b.dataset.goto);st.view='search';st.parsed={...parse(''),names:[p]};st.q='';render();return}
+ if(b.dataset.f){const f=b.dataset.f;if(f==='open')st.open=!st.open;if(f==='minr')st.minr=st.minr?0:4;if(f==='kosher')st.kosher=!st.kosher;render()}});
+document.addEventListener('change',e=>{if(e.target.id==='fprice'){st.price=e.target.value;render()}if(e.target.id==='fsort'){st.sort=e.target.value;render()}});
+$('qform').onsubmit=e=>{e.preventDefault();$('q').blur();doSearch()};
+$('langBtn').onclick=()=>{lang=he()?'en':'he';localStorage.setItem('gushLang',lang);if(st.parsed&&st.q)st.parsed=parse(st.q);render()};
+$('locChip').onclick=()=>openSheet(`<h3>${t('welcomeH')}</h3><p class="sm">${t('welcomeP')}</p><button class="bigbtn" data-geo="1" type="button">${t('useGeo')}</button><div class="sub" style="margin-top:12px">${t('orPick')}</div><div class="setts">${SORDER.map(s=>`<button class="chip ${st.sett===s&&!st.me?'on':''}" data-sett="${s}" type="button">${esc(sName(s))}</button>`).join('')}</div>`);
+$('sheetBg').onclick=closeSheet;$('sheetX').onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+// PWA
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const i=$('install');if(i)i.classList.add('show')});
+document.addEventListener('click',e=>{if(e.target.id==='installBtn'&&deferredPrompt){deferredPrompt.prompt();deferredPrompt=null;$('install').classList.remove('show')}});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// URL params: ?q= ?lang= ?sett= ?view= ?menu= ?rec=
+const sp=new URLSearchParams(location.search);
+if(sp.get('lang')){lang=sp.get('lang')==='en'?'en':'he';localStorage.setItem('gushLang',lang)}
+if(sp.has('sett')){const s=sp.get('sett');if(s){st.sett=s;st.me=null}else{st.sett='';st.me=null}}
+if(sp.get('view'))st.view=sp.get('view');if(sp.get('tile'))st.tile=sp.get('tile');
+if(sp.get('q')){$('q').value=sp.get('q');doSearch()}else render();
+if(sp.get('menu'))openSheet(menuHtml(P.find(p=>p.id==sp.get('menu'))));
+if(sp.get('rec'))openSheet(`<div class="rec">${recHtml(P.find(p=>p.id==sp.get('rec')))}</div>`);
+window.__gush={parse,recHtml};
+})();
