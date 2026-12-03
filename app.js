@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 let lang=localStorage.getItem('gushLang')||'he';
 const he=()=>lang==='he';
 const T={
-he:{title:'כל הגוש',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
+he:{title:'מה קרוב בגוש?',subtitle:'אוכל, בגדים וחנויות בגוש עציון',search:'חפש',
  ph:'למשל: אני בנווה דניאל ורוצה שווארמה בין 50 ל-70 ש"ח',
  tabs:{home:'בית',food:'אוכל',clothes:'בגדים',shops:'חנויות'},
  locNone:'📍 בחרו מיקום כדי לראות מה הכי קרוב',locIs:'📍 מציג לפי:',change:'שינוי',myLoc:'המיקום שלי',
@@ -29,7 +29,7 @@ he:{title:'כל הגוש',subtitle:'אוכל, בגדים וחנויות בגוש
  recTitle:'💬 המלצה לפי הנתונים',disc:'זו המלצה אוטומטית שמחושבת מנתונים אמיתיים (דירוג גוגל, מספר ביקורות, מחירי תפריט ומרחק). היא לא טעם אישי, ואין בה מידע שלא מופיע במקורות.',
  geoFail:'לא הצלחנו לקבל מיקום. בחרו יישוב מהרשימה.',installT:'📲 התקינו את האתר כאפליקציה במסך הבית',install:'התקנה',
  footer:'גרסה 2 (ניסיון). נתונים ממקורות ציבוריים: Israel.com, אתרי ההזמנות והתפריטים של המקומות, דירוגי גוגל (דרך Exa Places), TiyulMap, דפי זהב ואתרי כשרות. מחיר, דירוג ושעות מוצגים רק כשנמצאו במקור – חסר = "לא ידוע". מרחק בקו אוויר.',updated:'עודכן'},
-en:{title:'Kol HaGush',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
+en:{title:'Gush Near Me',subtitle:'Food, clothes & shops in Gush Etzion',search:'Search',
  ph:'e.g. shawarma in Neve Daniel 50-70 NIS',
  tabs:{home:'Home',food:'Food',clothes:'Clothes',shops:'Shops'},
  locNone:'📍 Choose a location to see what\'s closest',locIs:'📍 Showing from:',change:'Change',myLoc:'My location',
@@ -357,7 +357,7 @@ function closeSheet(){$('sheet').classList.remove('open');$('sheetBg').classList
 // ---------- main render ----------
 function render(){document.documentElement.lang=lang;document.documentElement.dir=he()?'rtl':'ltr';
  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
- $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'כל הגוש | Kol HaGush – אוכל, בגדים וחנויות בגוש עציון':'Kol HaGush | כל הגוש – Food, clothes & shops in Gush Etzion';
+ $('langBtn').textContent=he()?'English':'עברית';$('q').placeholder=t('ph');document.title=he()?'מה קרוב בגוש? | Gush Near Me':'Gush Near Me | מה קרוב בגוש?';
  locChip();
  $('tabs').innerHTML=[['home','🏠'],['food','🍽️'],['clothes','👗'],['shops','🛍️']].map(([k,i])=>`<button type="button" data-tab="${k}" class="${(st.view===k||(st.view==='search'&&false))?'on':''}"><span class="i">${i}</span>${t('tabs')[k]}</button>`).join('');
  const v=$('view');v.style.animation='none';void v.offsetWidth;v.style.animation='';
